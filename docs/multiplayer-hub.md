@@ -4,7 +4,9 @@
 
 ## Cloudflare Pages
 
-기존 빌드 명령과 `.vercel/output/static` 출력 경로를 사용합니다. 프리뷰에서 기존 Next.js 서비스가 사용하는 Supabase 환경 변수를 구성하세요. 서비스 역할 키는 서버에만 두세요.
+`npm run pages:build`와 `.vercel/output/static` 출력 경로를 사용합니다. `guildeline-hub` 브랜치에서 Supabase 설정이 누락된 경우 허브만 독립적으로 빌드합니다. 이때 루트는 `/hub/`로 연결되며 로그인 없이 브라우저에서 연습할 수 있습니다. 운영 계정과 데이터에는 접근하지 않습니다. 로컬에서 재현하려면 깨끗한 작업 폴더에서 `CF_PAGES_BRANCH=guildeline-hub npm run pages:build`를 실행하세요.
+
+다른 브랜치와 Supabase가 설정된 환경에서는 기존 Next.js 빌드를 실행합니다. 전체 앱을 미리 볼 때는 별도 테스트 프로젝트의 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`를 사용하세요. 서비스 역할 키는 서버에만 두세요.
 
 - 로그인하지 않거나 D1 바인딩이 없을 때는 연습 모드입니다. 프로필, 북마크, 예시 파티 활동 및 연습 파티를 해당 브라우저에만 저장합니다. 연습 기록은 공유 DB로 전송하지 않습니다.
 - 공유 파티를 사용하려면 환경별로 별도의 D1을 준비하고 [초기 스키마](../d1/0001_hub.sql)를 적용하세요. 예를 들어 로컬에 로그인한 Wrangler에서 `npx wrangler d1 execute <DB_NAME> --remote --file=d1/0001_hub.sql`을 실행합니다.

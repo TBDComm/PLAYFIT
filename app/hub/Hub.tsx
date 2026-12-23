@@ -30,7 +30,7 @@ import {
   startText,
   type Room,
 } from "@/lib/hub";
-import { useAuth } from "@/app/context/AuthContext";
+import type { Session } from "@supabase/supabase-js";
 import { useHub } from "./useHub";
 import { Modal, PartyCard, Select, Avatar } from "./ui";
 import { Analyzer, Composer, ProfileForm } from "./forms";
@@ -52,12 +52,8 @@ function has(id: number, search: string) {
   const g = game(id);
   return norm([g.name, g.alias, ...g.tags].join(" ")).includes(norm(search));
 }
-export default function Hub() {
-  const { session } = useAuth();
-  return <Lobby key={session?.user.id ?? "guest"} />;
-}
-function Lobby() {
-  const h = useHub();
+export default function Hub({ session }: { session?: Session | null }) {
+  const h = useHub(session);
   const [page, go] = useState<Page>("파티 찾기"),
     [panel, open] = useState<Panel>("");
   const [query, search] = useState(""),
@@ -321,7 +317,9 @@ function Lobby() {
         )}
         {h.local && (
           <div className="local-note">
-            {h.signedIn ? (
+            {session === undefined ? (
+              "미리보기 · 연습 파티와 프로필은 이 브라우저에만 저장돼요."
+            ) : h.signedIn ? (
               "공유 저장소 연결 전입니다. 이 기기에만 저장돼요."
             ) : (
               <>
@@ -551,7 +549,7 @@ function Lobby() {
       </main>
       <footer className="shell">
         <b>GUILDELINE</b>
-        <a target="_blank" rel="noreferrer" href="/">
+        <a target="_blank" rel="noreferrer" href={session === undefined ? "https://guildeline.com/" : "/"}>
           Steam 게임 추천
         </a>
         <a target="_blank" rel="noreferrer" href="/blog">

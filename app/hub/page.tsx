@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Hub from "./Hub";
+import Hub from "./ConnectedHub";
 import "./hub.css";
 
 export const metadata: Metadata = {

@@ -11,7 +11,7 @@ type Changes = {
   room?: object;
 };
 
-import { useAuth } from "@/app/context/AuthContext";
+import type { Session } from "@supabase/supabase-js";
 
 type Result = {
   profile?: Profile;
@@ -65,8 +65,7 @@ function localHub(key: string, body?: Changes): Result {
     localStorage.setItem(key, JSON.stringify({ profile, rooms }));
   return result;
 }
-export function useHub() {
-  const { session } = useAuth();
+export function useHub(session?: Session | null) {
   const key = "guildeline:hub:v1:" + (session?.user.id || "guest");
   const exampleKey = key + ":examples";
   const [local, setLocal] = useState(!session);
