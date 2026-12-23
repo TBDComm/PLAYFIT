@@ -56,7 +56,7 @@ export default function CommentsSection({ appid }: Props) {
 
   useEffect(() => {
     Promise.all([
-      fetch(`/api/games/${appid}/comments`).then(r => r.json()),
+      fetch(`/api/games/${appid}/comments`).then(r => r.json() as Promise<{ comments?: GameComment[] }>),
       supabaseRef.current.auth.getSession(),
     ])
       .then(([data, { data: { session } }]) => {

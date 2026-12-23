@@ -43,7 +43,7 @@ export default function LibraryPickerModal({ steamId, externalLoading, onClose, 
     const timeoutId = setTimeout(() => controller.abort(), 10000)
 
     fetch(`/api/steam/library?steamId=${steamId}`, { signal: controller.signal })
-      .then(r => r.json())
+      .then(r => r.json() as Promise<{ games?: LibraryGame[]; error?: string }>)
       .then((data: { games?: LibraryGame[]; error?: string }) => {
         clearTimeout(timeoutId)
         if (data.error) setFetchError('라이브러리를 불러올 수 없어요')

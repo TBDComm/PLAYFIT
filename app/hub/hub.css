@@ -1,0 +1,1662 @@
+@font-face {
+  font-family: Pretendard;
+  src: url("/hub-art/pretendard.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+#guildeline-hub {
+  color-scheme: dark;
+  --bg: #0c0e12;
+  --panel: #181b21;
+  --line: #2a2e36;
+  --text: #f6f7fa;
+  --muted: #a4aab6;
+  --lime: #c8f135;
+  --ctl: #1c2027;
+}
+#guildeline-hub * {
+  box-sizing: border-box;
+}
+#guildeline-hub,
+#guildeline-hub h1,
+#guildeline-hub h2,
+#guildeline-hub h3,
+#guildeline-hub p {
+  margin: 0;
+}
+#guildeline-hub {
+  background: var(--bg);
+  font:
+    1rem/1.5 Pretendard,
+    "Malgun Gothic",
+    sans-serif;
+  color: var(--text);
+  letter-spacing: -0.018em;
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
+}
+#guildeline-hub button,
+#guildeline-hub input,
+#guildeline-hub textarea,
+#guildeline-hub select {
+  font: inherit;
+  letter-spacing: inherit;
+  background: transparent;
+  color: inherit;
+  border: 0;
+}
+#guildeline-hub button,
+#guildeline-hub a {
+  cursor: pointer;
+  color: inherit;
+  transition:
+    background 0.16s,
+    border-color 0.16s,
+    color 0.16s,
+    transform 0.16s;
+}
+#guildeline-hub button {
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  gap: 8px;
+  font-weight: 600;
+}
+#guildeline-hub button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#guildeline-hub a {
+  text-decoration: none;
+}
+#guildeline-hub a:hover,
+#guildeline-hub .plain:hover {
+  color: var(--lime);
+}
+#guildeline-hub svg {
+  flex-shrink: 0;
+}
+#guildeline-hub :focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+#guildeline-hub small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+#guildeline-hub em,
+#guildeline-hub .green {
+  font-style: normal;
+  color: var(--lime) !important;
+}
+#guildeline-hub .shell {
+  width: min(90%, 1280px);
+  margin: auto;
+}
+#guildeline-hub header {
+  background: #0e1014;
+  border-bottom: 1px solid #21242a;
+  position: relative;
+  z-index: 3;
+}
+#guildeline-hub .header,
+#guildeline-hub .brand,
+#guildeline-hub nav,
+#guildeline-hub .tools,
+#guildeline-hub .search,
+#guildeline-hub .profile,
+#guildeline-hub .row,
+#guildeline-hub .actions,
+#guildeline-hub .heading,
+#guildeline-hub .title,
+#guildeline-hub .controls,
+#guildeline-hub .chipbar,
+#guildeline-hub .chips,
+#guildeline-hub .tags,
+#guildeline-hub .host,
+#guildeline-hub .slots,
+#guildeline-hub .members,
+#guildeline-hub .members > *,
+#guildeline-hub .pickrow,
+#guildeline-hub .choices,
+#guildeline-hub .avatars,
+#guildeline-hub .roomactions,
+#guildeline-hub .matchline,
+#guildeline-hub footer {
+  display: flex;
+  align-items: center;
+}
+#guildeline-hub .header {
+  height: 74px;
+  gap: clamp(30px, 4.4vw, 78px);
+}
+#guildeline-hub .brand {
+  font:
+    700 1.5rem var(--font-space-grotesk),
+    sans-serif;
+  letter-spacing: -0.055em;
+  gap: 9px;
+}
+#guildeline-hub .brand img {
+  width: 36px;
+  height: 36px;
+}
+#guildeline-hub .brand:hover {
+  color: white;
+}
+#guildeline-hub nav {
+  height: 100%;
+  gap: clamp(24px, 2.5vw, 44px);
+}
+#guildeline-hub nav button {
+  height: 100%;
+  color: #a8adb9;
+  position: relative;
+  font-weight: 620;
+}
+#guildeline-hub nav button.active,
+#guildeline-hub nav button:hover {
+  color: var(--lime);
+}
+#guildeline-hub nav button.active:after {
+  content: "";
+  position: absolute;
+  height: 3px;
+  bottom: -1px;
+  background: var(--lime);
+  left: 0;
+  right: 0;
+  border-radius: 2px;
+}
+#guildeline-hub .tools {
+  margin-left: auto;
+  gap: 23px;
+}
+#guildeline-hub .search {
+  height: 39px;
+  border-radius: 10px;
+  background: #191c22;
+  border: 1px solid #282c33;
+  color: #949ba7;
+  gap: 9px;
+  padding: 0 12px;
+  width: clamp(180px, 18vw, 258px);
+}
+#guildeline-hub .search:focus-within {
+  border-color: #78864b;
+}
+#guildeline-hub .search input {
+  outline: none;
+  padding: 0;
+  color: white;
+  width: 100%;
+  min-width: 0;
+  font-size: 0.913rem;
+}
+#guildeline-hub input::placeholder,
+#guildeline-hub textarea::placeholder {
+  color: #9197a4;
+}
+#guildeline-hub kbd {
+  border: 1px solid #393d46;
+  line-height: 18px;
+  min-width: 19px;
+  border-radius: 4px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #afb4bf;
+}
+#guildeline-hub .savedNav {
+  color: #c8ced9;
+}
+#guildeline-hub .avatar {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #ffffff1c;
+}
+#guildeline-hub .profile {
+  gap: 9px;
+  color: var(--muted);
+}
+#guildeline-hub .mobileSearch {
+  display: none;
+}
+#guildeline-hub .hero {
+  margin-top: 28px;
+  min-height: clamp(290px, 24.4vw, 346px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 19px;
+  display: flex;
+  align-items: center;
+  background: #061325;
+  box-shadow: 0 1px 0 #ffffff10 inset;
+}
+#guildeline-hub .scene,
+#guildeline-hub .hero:after,
+#guildeline-hub .cover > img,
+#guildeline-hub .roomart > img,
+#guildeline-hub .cardlink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#guildeline-hub .scene {
+  z-index: -2;
+  object-position: 70% 25%;
+}
+#guildeline-hub .hero:after {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    rgba(3, 11, 25, 0.8),
+    rgba(3, 12, 28, 0.57) 30%,
+    rgba(3, 12, 26, 0.1) 55%,
+    transparent 73%
+  );
+  border: 1px solid #ffffff12;
+  border-radius: inherit;
+}
+#guildeline-hub .heroCopy {
+  padding: 35px clamp(34px, 4.1vw, 64px);
+}
+#guildeline-hub .eyebrow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--lime);
+  font:
+    700 0.875rem var(--font-space-grotesk),
+    sans-serif;
+  letter-spacing: 0.125em;
+}
+#guildeline-hub h1 {
+  font-size: clamp(2.4rem, 3.63vw, 3.35rem);
+  letter-spacing: -0.051em;
+  font-weight: 820;
+  line-height: 1.2;
+  margin: 15px 0 11px;
+  text-shadow: 0 2px 10px #00122f42;
+}
+#guildeline-hub .hero p {
+  color: #dbdfec;
+  font-weight: 480;
+  font-size: clamp(1rem, 1.3vw, 1.156rem);
+}
+#guildeline-hub .hero .actions {
+  margin-top: 29px;
+}
+#guildeline-hub .actions {
+  gap: 12px;
+}
+#guildeline-hub .primary,
+#guildeline-hub .secondary,
+#guildeline-hub .danger {
+  background: var(--lime);
+  color: #141a04;
+  border-radius: 10px;
+  height: 47px;
+  padding: 0 21px;
+  font-weight: 750;
+  gap: 9px;
+  border: 1px solid transparent;
+}
+#guildeline-hub .primary > svg,
+#guildeline-hub .secondary > svg {
+  height: 20px;
+  width: 20px;
+  stroke-width: 2.2;
+}
+#guildeline-hub .primary:hover:not(:disabled) {
+  background: #daff5a;
+  transform: translateY(-1px);
+}
+#guildeline-hub .secondary {
+  background: #232831;
+  color: #f3f6fb;
+  border-color: #373e49;
+}
+#guildeline-hub .hero .secondary {
+  background: #172234dc;
+  border-color: #9bb1d452;
+  backdrop-filter: blur(10px);
+}
+#guildeline-hub .secondary:hover,
+#guildeline-hub .hero .secondary:hover {
+  background: #323b49;
+}
+#guildeline-hub .danger {
+  background: #e05f62;
+  color: white;
+}
+#guildeline-hub #feed {
+  margin-top: 36px;
+  scroll-margin-top: 20px;
+  min-height: 300px;
+}
+#guildeline-hub .heading,
+#guildeline-hub .chipbar,
+#guildeline-hub .row {
+  justify-content: space-between;
+  gap: 12px;
+}
+#guildeline-hub .title {
+  gap: 10px;
+}
+#guildeline-hub .title > svg {
+  width: 27px;
+  height: 27px;
+  color: var(--lime);
+  stroke-width: 2.25;
+}
+#guildeline-hub h2 {
+  font-size: 1.65rem;
+  font-weight: 750;
+  letter-spacing: -0.038em;
+  line-height: 1.3;
+}
+#guildeline-hub .title strong {
+  color: var(--lime);
+  font: 700 1.32rem var(--font-space-grotesk);
+}
+#guildeline-hub .controls {
+  gap: 17px;
+  font-size: 0.92rem;
+  color: #c9cdd6;
+}
+#guildeline-hub .demo-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: #aaafba;
+  cursor: pointer;
+}
+#guildeline-hub .demo-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+}
+#guildeline-hub .demo-toggle span {
+  background: #353a43;
+  position: relative;
+  border-radius: 20px;
+  width: 29px;
+  height: 17px;
+}
+#guildeline-hub .demo-toggle span:after {
+  content: "";
+  background: #aaa;
+  position: absolute;
+  height: 11px;
+  width: 11px;
+  top: 3px;
+  left: 3px;
+  border-radius: 50%;
+  transition: 0.2s;
+}
+#guildeline-hub .demo-toggle input:checked + span {
+  background: #434e27;
+}
+#guildeline-hub .demo-toggle input:checked + span:after {
+  transform: translateX(12px);
+  background: var(--lime);
+}
+#guildeline-hub .demo-toggle input:focus-visible + span {
+  outline: 2px solid var(--lime);
+}
+#guildeline-hub .select {
+  display: inline-block;
+  position: relative;
+}
+#guildeline-hub select {
+  appearance: none;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+}
+#guildeline-hub select option {
+  color: white;
+  background: var(--panel);
+}
+#guildeline-hub .select > svg {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  width: 16px;
+}
+#guildeline-hub .controls select {
+  font-weight: 580;
+  padding: 0 23px 0 0;
+  field-sizing: content;
+  min-height: 35px;
+}
+#guildeline-hub .controls .select > svg {
+  right: 0;
+}
+#guildeline-hub .filterbtn,
+#guildeline-hub .chips button,
+#guildeline-hub .more,
+#guildeline-hub .choices button {
+  background: #191c22;
+  border: 1px solid #2c3038;
+  color: #ccd1dc;
+  border-radius: 10px;
+  font-weight: 570;
+  padding: 0 15px;
+  height: 40px;
+  font-size: 0.9375rem;
+}
+#guildeline-hub .filterbtn,
+#guildeline-hub .primary.small {
+  height: 37px;
+  border-radius: 9px;
+  font-size: 0.914rem;
+  padding: 0 13px;
+}
+#guildeline-hub .chipbar {
+  margin: 19px 0 21px;
+  justify-content: flex-start;
+  gap: 9px;
+}
+#guildeline-hub .chips {
+  gap: 9px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+  padding: 3px;
+  margin: -3px;
+}
+#guildeline-hub .chips button {
+  border-radius: 30px;
+  padding: 0 16px 0 12px;
+}
+#guildeline-hub .chips button:first-child {
+  padding: 0 17px;
+}
+#guildeline-hub .chips img,
+#guildeline-hub .picks img,
+#guildeline-hub .gameList img,
+#guildeline-hub .pickrow img {
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: #272832;
+}
+#guildeline-hub .chips button:hover,
+#guildeline-hub .more:hover,
+#guildeline-hub .filterbtn:hover,
+#guildeline-hub .choices button:hover,
+#guildeline-hub .picks button:hover,
+#guildeline-hub .gameList button:hover,
+#guildeline-hub .pickrow button:hover {
+  background: #252932;
+  color: #fff;
+  border-color: #484c57;
+}
+#guildeline-hub .chips button[aria-pressed="true"],
+#guildeline-hub .chips button[aria-pressed="true"]:hover {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: #141809;
+  font-weight: 740;
+}
+#guildeline-hub .more {
+  border-radius: 30px;
+}
+#guildeline-hub .grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px 19px;
+  margin-top: 21px;
+}
+#guildeline-hub .card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--panel);
+  border-radius: 15px;
+  box-shadow: 0 0 0 1px #ffffff14 inset;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+#guildeline-hub .card:has(.cardlink:hover),
+#guildeline-hub .card:has(.cardlink:focus-visible) {
+  transform: translateY(-3px);
+  box-shadow:
+    0 0 0 1px #c8f13599,
+    0 12px 30px #0003;
+}
+#guildeline-hub .cardlink {
+  z-index: 1;
+}
+#guildeline-hub .cover {
+  position: relative;
+  aspect-ratio: 2.28;
+  overflow: hidden;
+  background: #202632;
+}
+#guildeline-hub .cover > img {
+  transition: transform 0.35s;
+}
+#guildeline-hub .cardlink:hover + .cover > img {
+  transform: scale(1.04);
+}
+#guildeline-hub .cover:after,
+#guildeline-hub .roomart:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#05091245, transparent 47%, #080c1215);
+  pointer-events: none;
+}
+#guildeline-hub .badges {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  display: flex;
+  gap: 5px;
+}
+#guildeline-hub .time,
+#guildeline-hub .badges > span {
+  font-size: 0.8rem;
+  line-height: 1.1;
+  font-weight: 620;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  z-index: 1;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #060a10c9;
+  backdrop-filter: blur(10px);
+  color: #fff;
+}
+#guildeline-hub .time i {
+  width: 7px;
+  height: 7px;
+  background: #98f772;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #82ff6790;
+}
+#guildeline-hub .bookmark {
+  position: absolute;
+  right: 12px;
+  top: 11px;
+  width: 32px;
+  height: 32px;
+  color: #fff;
+  z-index: 2;
+  background: #0b0e15a8;
+  border-radius: 9px;
+  backdrop-filter: blur(9px);
+}
+#guildeline-hub .bookmark:hover,
+#guildeline-hub .bookmark.saved {
+  color: var(--lime);
+  background: #12171ccc;
+}
+#guildeline-hub .cardbody {
+  padding: 17px 18px 15px;
+}
+#guildeline-hub .gameline {
+  font-size: 0.906rem;
+  color: var(--lime);
+  font-weight: 650;
+}
+#guildeline-hub .capacity {
+  display: inline-flex;
+  align-items: center;
+  color: #a7afbd;
+  gap: 3px;
+  font: 500 0.9rem var(--font-space-grotesk);
+}
+#guildeline-hub .capacity svg {
+  margin-right: 3px;
+}
+#guildeline-hub .capacity b {
+  color: white;
+}
+#guildeline-hub h3 {
+  font-size: 1.16rem;
+  letter-spacing: -0.027em;
+  font-weight: 700;
+  line-height: 1.4;
+}
+#guildeline-hub .card h3 {
+  margin: 7px 0 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#guildeline-hub .tags {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#guildeline-hub .tags > span {
+  background: #262a32;
+  color: #c6cbd5;
+  font-weight: 500;
+  border-radius: 6px;
+  padding: 4px 9px;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.8125rem;
+}
+#guildeline-hub .tags svg {
+  width: 13px;
+  height: 13px;
+}
+#guildeline-hub .cardbase {
+  border-top: 1px solid #ffffff13;
+  margin-top: 17px;
+  padding-top: 14px;
+  gap: 6px;
+}
+#guildeline-hub .host {
+  font-size: 0.875rem;
+  font-weight: 540;
+  color: #c6cad5;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+#guildeline-hub .slots {
+  gap: 4px;
+}
+#guildeline-hub .slots i {
+  width: 9px;
+  height: 13px;
+  background: #383d45;
+  border-radius: 3px;
+}
+#guildeline-hub .slots .filled {
+  background: var(--lime);
+}
+#guildeline-hub .empty {
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  color: var(--muted);
+}
+#guildeline-hub footer.shell {
+  margin: 58px auto 0;
+  border-top: 1px solid var(--line);
+  gap: 26px;
+  color: #969daa;
+  padding: 28px 0 40px;
+  font-size: 0.875rem;
+}
+#guildeline-hub footer b {
+  margin-right: auto;
+  font-family: var(--font-space-grotesk);
+  letter-spacing: 0.04em;
+}
+#guildeline-hub .intro {
+  margin: 11px 0 26px;
+  color: var(--muted);
+}
+#guildeline-hub .library h3 {
+  margin: 0 0 5px;
+}
+#guildeline-hub .library p {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+#guildeline-hub .library .pair {
+  margin-top: 16px;
+}
+#guildeline-hub .library a,
+#guildeline-hub .library button,
+#guildeline-hub .pickrow button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #393f49;
+  background: #242832;
+  font-size: 0.875rem;
+  font-weight: 630;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+#guildeline-hub .library button {
+  color: var(--lime);
+}
+#guildeline-hub .library button:hover,
+#guildeline-hub .library a:hover {
+  background: #343a42;
+}
+
+body:has(#guildeline-hub dialog[open]) {
+  overflow: hidden;
+}
+#guildeline-hub dialog {
+  background: var(--panel);
+  color: white;
+  border: 1px solid #343a44;
+  border-radius: 20px;
+  width: min(520px, 94vw);
+  padding: 0;
+  max-height: 90dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+  box-shadow: 0 25px 120px #000a;
+}
+#guildeline-hub dialog.wide {
+  width: min(630px, 94vw);
+}
+#guildeline-hub dialog::backdrop {
+  background: #030509c7;
+  backdrop-filter: blur(6px);
+}
+#guildeline-hub .modal {
+  padding: 0 27px 28px;
+}
+#guildeline-hub .modalhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  padding: 23px 0 19px;
+  background: var(--panel);
+  z-index: 3;
+  gap: 12px;
+}
+#guildeline-hub .modalhead button {
+  color: var(--muted);
+  width: 34px;
+  height: 34px;
+  background: #242932;
+  border-radius: 50%;
+}
+#guildeline-hub .modal h2 {
+  font-size: 1.39rem;
+}
+#guildeline-hub .modal p {
+  color: #c2c9d3;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#guildeline-hub .modal h3 {
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+#guildeline-hub .modal .note {
+  margin-top: 14px;
+}
+#guildeline-hub .modal .hint {
+  font-size: 0.91rem;
+  color: #adb4c1;
+  margin-top: 7px;
+}
+#guildeline-hub .stack,
+#guildeline-hub .stack label,
+#guildeline-hub .gameList,
+#guildeline-hub .score {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+#guildeline-hub .stack label {
+  gap: 7px;
+  font-weight: 620;
+  font-size: 0.9375rem;
+  color: #e1e5ed;
+}
+#guildeline-hub .stack input,
+#guildeline-hub .stack textarea,
+#guildeline-hub .stack select {
+  display: block;
+  width: 100%;
+  border: 1px solid #363c47;
+  background: #111419;
+  min-height: 44px;
+  padding: 10px 13px;
+  font-weight: 450;
+  font-size: 1rem;
+  border-radius: 9px;
+  resize: vertical;
+}
+#guildeline-hub .stack select {
+  padding-right: 34px;
+}
+#guildeline-hub .pair,
+#guildeline-hub .picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#guildeline-hub .pair > * {
+  min-width: 0;
+}
+#guildeline-hub .avatars,
+#guildeline-hub .choices {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#guildeline-hub .avatars button {
+  padding: 3px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+#guildeline-hub .avatars button[aria-pressed="true"] {
+  border-color: var(--lime);
+}
+#guildeline-hub .picks {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 12px;
+  gap: 7px;
+}
+#guildeline-hub .picks button,
+#guildeline-hub .gameList button {
+  justify-content: flex-start;
+  font-size: 0.875rem;
+  font-weight: 540;
+  padding: 10px 9px;
+  border: 1px solid #313740;
+  border-radius: 9px;
+  color: #dce1e9;
+  background: #20242b;
+}
+#guildeline-hub .picks span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  min-width: 0;
+}
+#guildeline-hub .picks button[aria-pressed="true"],
+#guildeline-hub .pickrow button[aria-pressed="true"],
+#guildeline-hub .choices button[aria-pressed="true"],
+#guildeline-hub .gameList button[aria-pressed="true"] {
+  color: var(--lime);
+  border-color: #a4c53c;
+  background: #282f1b;
+}
+#guildeline-hub .picks svg,
+#guildeline-hub .gameList small {
+  margin-left: auto;
+}
+#guildeline-hub .gameList {
+  gap: 6px;
+}
+#guildeline-hub .gameList button {
+  font-size: 1rem;
+  gap: 12px;
+}
+#guildeline-hub .score {
+  align-items: center;
+  background: #101318;
+  border-radius: 13px;
+  padding: 23px;
+  gap: 9px;
+}
+#guildeline-hub .score strong {
+  font: 700 2.8rem var(--font-space-grotesk);
+  color: var(--lime);
+}
+#guildeline-hub .pickrow {
+  gap: 8px;
+}
+#guildeline-hub .pickrow div {
+  margin-right: auto;
+}
+#guildeline-hub .pickrow img {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+}
+#guildeline-hub .pickrow small {
+  display: block;
+  font-size: 0.81rem;
+}
+#guildeline-hub .pickrow button {
+  gap: 4px;
+}
+#guildeline-hub .textlink,
+#guildeline-hub .matchline button {
+  font-size: 0.89rem;
+  color: var(--lime);
+  font-weight: 550;
+}
+#guildeline-hub .matchline,
+#guildeline-hub .example {
+  font-size: 0.9rem;
+  color: #cedca6;
+  background: #23291b;
+  padding: 12px 16px;
+  border: 1px solid #c8f13524;
+  border-radius: 10px;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+#guildeline-hub .matchline span {
+  margin-right: auto;
+}
+#guildeline-hub .example {
+  background: #252c37;
+  color: #cad4eb;
+  border-color: #333d4c;
+}
+#guildeline-hub main > .example {
+  margin-top: 20px;
+}
+#guildeline-hub .roomart {
+  position: relative;
+  border-radius: 13px;
+  overflow: hidden;
+  aspect-ratio: 2.75;
+  background: #11151b;
+}
+#guildeline-hub .roomart .time {
+  position: absolute;
+  top: 14px;
+  left: 15px;
+}
+#guildeline-hub .roomart:after {
+  background: linear-gradient(0deg, #030813dc, transparent 65%);
+}
+#guildeline-hub .roomart strong {
+  position: absolute;
+  bottom: 14px;
+  left: 16px;
+  z-index: 1;
+  font-size: 1.25rem;
+}
+#guildeline-hub .members {
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.9375rem;
+}
+#guildeline-hub .members > * {
+  gap: 6px;
+}
+#guildeline-hub .members b {
+  width: 100%;
+}
+#guildeline-hub .members span {
+  color: #c9ced8;
+  overflow-wrap: anywhere;
+}
+#guildeline-hub .members span > svg:not(.avatar) {
+  color: #ffe06a;
+}
+#guildeline-hub .roomactions,
+#guildeline-hub .chat form {
+  display: flex;
+  gap: 9px;
+}
+#guildeline-hub .roomactions button:not(:last-child) {
+  padding: 0 13px;
+}
+#guildeline-hub .roomactions button:last-child {
+  flex: 1;
+}
+#guildeline-hub .chat form {
+  margin-top: 9px;
+}
+#guildeline-hub .chat button {
+  height: 46px;
+  padding: 0 13px;
+}
+#guildeline-hub .messages {
+  display: flex;
+  flex-direction: column-reverse;
+  max-height: 170px;
+  overflow: auto;
+}
+#guildeline-hub .messages p {
+  font-size: 0.9375rem;
+  margin: 4px 0;
+}
+#guildeline-hub .messages b {
+  color: #e5ebef;
+  margin-right: 7px;
+}
+#guildeline-hub .toast {
+  position: fixed;
+  z-index: 100;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  background: #f3f6eb;
+  color: #131817;
+  padding: 13px 22px;
+  border-radius: 12px;
+  box-shadow: 0 8px 36px #0005;
+  font-weight: 650;
+  text-align: center;
+  width: max-content;
+  max-width: 90vw;
+  pointer-events: none;
+}
+@media (max-width: 1260px) {
+  #guildeline-hub .shell {
+    width: 92%;
+  }
+  #guildeline-hub .header {
+    gap: 36px;
+  }
+  #guildeline-hub nav {
+    gap: 24px;
+  }
+  #guildeline-hub .tools {
+    gap: 18px;
+  }
+  #guildeline-hub .chipbar,
+  #guildeline-hub .chips {
+    gap: 7px;
+  }
+  #guildeline-hub .chips button,
+  #guildeline-hub .more {
+    font-size: 0.878rem;
+    padding: 0 13px;
+    gap: 6px;
+  }
+  #guildeline-hub .grid {
+    gap: 17px;
+  }
+  #guildeline-hub .cardbody {
+    padding: 15px;
+  }
+  #guildeline-hub .card h3 {
+    font-size: 1.08rem;
+  }
+  #guildeline-hub .tags > span {
+    padding: 4px 7px;
+  }
+  #guildeline-hub .tags {
+    gap: 5px;
+  }
+}
+@media (max-width: 1110px) {
+  #guildeline-hub .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #guildeline-hub .header {
+    gap: 26px;
+  }
+  #guildeline-hub nav {
+    gap: 18px;
+  }
+  #guildeline-hub nav button {
+    font-size: 0.94rem;
+  }
+  #guildeline-hub .brand {
+    font-size: 1.3rem;
+  }
+  #guildeline-hub .brand img {
+    width: 32px;
+    height: 32px;
+  }
+  #guildeline-hub .tools {
+    gap: 14px;
+  }
+  #guildeline-hub .heroCopy {
+    padding-left: 34px;
+  }
+  #guildeline-hub .hero {
+    min-height: 268px;
+  }
+  #guildeline-hub .hero .actions {
+    margin-top: 23px;
+  }
+  #guildeline-hub .scene {
+    object-position: 83% center;
+  }
+  #guildeline-hub .chips {
+    mask-image: linear-gradient(90deg, #000 96%, transparent);
+  }
+  #guildeline-hub .chipbar {
+    gap: 11px;
+  }
+}
+@media (max-width: 950px) {
+  #guildeline-hub .header {
+    height: 67px;
+  }
+  #guildeline-hub .search {
+    display: none;
+  }
+  #guildeline-hub .mobileSearch {
+    display: flex;
+  }
+  #guildeline-hub .search.expanded {
+    display: flex;
+    position: absolute;
+    inset: 9px 4% auto auto;
+    background: #1d2129;
+    z-index: 10;
+    width: 60%;
+    height: 46px;
+    box-shadow: 0 0 0 6px #0e1014;
+  }
+  #guildeline-hub .hero:after {
+    background: linear-gradient(
+      90deg,
+      #061021e6,
+      #0510279e 35%,
+      transparent 77%
+    );
+  }
+  #guildeline-hub h1 {
+    font-size: 2.15rem;
+  }
+  #guildeline-hub .hero .primary,
+  #guildeline-hub .hero .secondary {
+    padding: 0 15px;
+    height: 43px;
+    font-size: 0.94rem;
+  }
+  #guildeline-hub .tags > span {
+    font-size: 0.78rem;
+    padding: 4px 6px;
+  }
+  #guildeline-hub .header {
+    justify-content: space-between;
+    gap: 12px;
+  }
+  #guildeline-hub .tools {
+    margin: 0;
+  }
+  #guildeline-hub .profile > svg:last-child {
+    display: none;
+  }
+  #guildeline-hub .gameline {
+    font-size: 0.85rem;
+  }
+}
+@media (max-width: 800px) {
+  #guildeline-hub .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #guildeline-hub .header {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  #guildeline-hub .brand,
+  #guildeline-hub .tools {
+    height: 62px;
+  }
+  #guildeline-hub .tools {
+    gap: 19px;
+  }
+  #guildeline-hub nav {
+    order: 3;
+    width: 100%;
+    height: 44px;
+    gap: 30px;
+  }
+  #guildeline-hub nav button {
+    font-size: 0.97rem;
+  }
+  #guildeline-hub .hero {
+    margin-top: 20px;
+    min-height: 250px;
+  }
+  #guildeline-hub .heroCopy {
+    padding: 26px;
+  }
+  #guildeline-hub .hero p {
+    max-width: 270px;
+  }
+  #guildeline-hub .heading {
+    flex-wrap: wrap;
+  }
+  #guildeline-hub h2 {
+    font-size: 1.4rem;
+  }
+  #guildeline-hub .controls {
+    gap: 12px;
+  }
+  #guildeline-hub #feed {
+    margin-top: 28px;
+  }
+  #guildeline-hub .chips button,
+  #guildeline-hub .more {
+    height: 37px;
+  }
+  #guildeline-hub .grid {
+    gap: 16px;
+  }
+  #guildeline-hub .cardbody {
+    padding: 16px;
+  }
+}
+@media (max-width: 670px) {
+  #guildeline-hub .shell {
+    width: calc(100% - 34px);
+  }
+  #guildeline-hub .header {
+    width: calc(100% - 38px);
+  }
+  #guildeline-hub .hero {
+    min-height: 315px;
+    align-items: flex-end;
+    border-radius: 15px;
+    margin-top: 16px;
+  }
+  #guildeline-hub .scene {
+    height: 78%;
+    object-position: right top;
+  }
+  #guildeline-hub .hero:after {
+    background:
+      linear-gradient(
+        0deg,
+        #061224 7%,
+        #061224fb 25%,
+        #0612244f 64%,
+        transparent 85%
+      ),
+      linear-gradient(90deg, #04102266, transparent 70%);
+  }
+  #guildeline-hub .heroCopy {
+    padding: 22px 20px;
+    width: 100%;
+  }
+  #guildeline-hub .hero p {
+    font-size: 0.92rem;
+    max-width: none;
+  }
+  #guildeline-hub .eyebrow {
+    position: absolute;
+    top: 17px;
+    left: 18px;
+    font-size: 0.72rem;
+    gap: 6px;
+    text-shadow: 0 1px 6px black;
+  }
+  #guildeline-hub .eyebrow svg {
+    width: 18px;
+  }
+  #guildeline-hub h1 {
+    font-size: clamp(1.62rem, 7.2vw, 2.14rem);
+    margin: 0 0 6px;
+  }
+  #guildeline-hub .hero .actions {
+    margin-top: 18px;
+    gap: 8px;
+  }
+  #guildeline-hub .hero .primary,
+  #guildeline-hub .hero .secondary {
+    flex: 1;
+    font-size: 0.91rem;
+    padding: 0 7px;
+    gap: 5px;
+  }
+  #guildeline-hub .actions button svg {
+    width: 17px;
+  }
+  #guildeline-hub .hero .secondary {
+    background: #1b293c;
+  }
+  #guildeline-hub .title {
+    gap: 8px;
+  }
+  #guildeline-hub .title svg {
+    width: 23px;
+  }
+  #guildeline-hub .heading {
+    gap: 12px;
+  }
+  #guildeline-hub .controls {
+    margin-left: auto;
+    gap: 12px;
+    font-size: 0.85rem;
+  }
+  #guildeline-hub .demo-toggle {
+    font-size: 0.8rem;
+  }
+  #guildeline-hub .filterbtn {
+    padding: 0 10px;
+    height: 34px;
+    font-size: 0.86rem;
+  }
+  #guildeline-hub .chipbar {
+    margin: 13px 0 15px;
+  }
+  #guildeline-hub .grid {
+    gap: 12px;
+    margin-top: 15px;
+  }
+  #guildeline-hub .tags {
+    gap: 4px;
+  }
+  #guildeline-hub .tags > span {
+    padding: 4px 6px;
+  }
+  #guildeline-hub .cardbody {
+    padding: 13px;
+  }
+  #guildeline-hub .cardbase {
+    margin-top: 13px;
+    padding-top: 11px;
+  }
+  #guildeline-hub .gameline {
+    gap: 4px;
+  }
+  #guildeline-hub .badges {
+    top: 9px;
+    left: 9px;
+  }
+  #guildeline-hub .bookmark {
+    top: 8px;
+    right: 8px;
+    width: 29px;
+    height: 29px;
+  }
+  #guildeline-hub .more {
+    background: #1d2129;
+    padding: 0 11px;
+  }
+  #guildeline-hub .card h3 {
+    font-size: 1.01rem;
+  }
+  #guildeline-hub .card {
+    border-radius: 12px;
+  }
+  #guildeline-hub .cover {
+    aspect-ratio: 1.98;
+  }
+  #guildeline-hub .library .pair {
+    gap: 7px;
+  }
+  #guildeline-hub .library button,
+  #guildeline-hub .library a {
+    padding: 7px 3px;
+    font-size: 0.8rem;
+  }
+  #guildeline-hub .modal {
+    padding: 0 18px 22px;
+  }
+  #guildeline-hub .picks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 36vh;
+    overflow: auto;
+  }
+  #guildeline-hub .modalhead {
+    padding: 16px 0;
+  }
+  #guildeline-hub .stack {
+    gap: 15px;
+  }
+  #guildeline-hub .choices {
+    gap: 6px;
+  }
+  #guildeline-hub .choices button {
+    padding: 0 9px;
+    font-size: 0.86rem;
+  }
+  #guildeline-hub .avatars {
+    gap: 4px;
+  }
+  #guildeline-hub .avatars svg {
+    width: 29px;
+    height: 29px;
+  }
+  #guildeline-hub .avatars button {
+    padding: 1px;
+  }
+  #guildeline-hub footer.shell {
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  #guildeline-hub footer b {
+    width: 100%;
+  }
+  #guildeline-hub .matchline {
+    gap: 7px;
+  }
+  #guildeline-hub .profile svg {
+    width: 32px;
+    height: 32px;
+  }
+  #guildeline-hub .search.expanded {
+    width: 92%;
+  }
+  #guildeline-hub nav {
+    justify-content: space-between;
+    gap: 10px;
+  }
+}
+@media (max-width: 550px) {
+  #guildeline-hub .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 19px;
+  }
+  #guildeline-hub .cover {
+    aspect-ratio: 2.58;
+  }
+  #guildeline-hub .card h3 {
+    font-size: 1.16rem;
+    white-space: normal;
+  }
+  #guildeline-hub .cardbody {
+    padding: 16px 18px;
+  }
+  #guildeline-hub .tags > span {
+    font-size: 0.82rem;
+    padding: 4px 9px;
+  }
+  #guildeline-hub .gameline {
+    font-size: 0.94rem;
+  }
+  #guildeline-hub .badges {
+    top: 13px;
+    left: 13px;
+  }
+  #guildeline-hub .bookmark {
+    width: 35px;
+    height: 35px;
+    top: 10px;
+    right: 11px;
+  }
+  #guildeline-hub .hero {
+    min-height: 325px;
+  }
+  #guildeline-hub .hero .scene {
+    height: 66%;
+  }
+  #guildeline-hub .heading {
+    position: relative;
+  }
+  #guildeline-hub .controls {
+    width: 100%;
+    margin: 0;
+    gap: 14px;
+  }
+  #guildeline-hub .demo-toggle {
+    margin-right: auto;
+  }
+  #guildeline-hub .title h2 {
+    font-size: 1.33rem;
+  }
+  #guildeline-hub .controls .small {
+    margin-left: auto;
+  }
+  #guildeline-hub .filterbtn {
+    height: 33px;
+  }
+  #guildeline-hub .library .pair {
+    gap: 12px;
+  }
+  #guildeline-hub .library a,
+  #guildeline-hub .library button {
+    font-size: 0.93rem;
+    padding: 9px;
+  }
+  #guildeline-hub .pair {
+    gap: 9px;
+  }
+  #guildeline-hub .pickrow {
+    font-size: 0.89rem;
+  }
+  #guildeline-hub .pickrow button {
+    font-size: 0.8rem;
+    padding: 7px;
+  }
+  #guildeline-hub .pickrow img {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (max-width: 390px) {
+  #guildeline-hub .brand {
+    font-size: 1.15rem;
+  }
+  #guildeline-hub .tools {
+    gap: 14px;
+  }
+  #guildeline-hub .heroCopy {
+    padding: 19px 14px;
+  }
+  #guildeline-hub .hero p {
+    font-size: 0.834rem;
+  }
+  #guildeline-hub .hero .primary,
+  #guildeline-hub .hero .secondary {
+    font-size: 0.85rem;
+  }
+  #guildeline-hub .modal {
+    padding: 0 13px 18px;
+  }
+  #guildeline-hub .stack select {
+    font-size: 0.93rem;
+  }
+  #guildeline-hub .roomactions button {
+    padding: 0 8px;
+  }
+  #guildeline-hub .roomactions {
+    gap: 6px;
+  }
+  #guildeline-hub .pickrow img {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #guildeline-hub * {
+    transition: none !important;
+  }
+}
+
+#guildeline-hub .host small {
+  font-size: 0.75rem;
+  color: #9b9fa9;
+}
+#guildeline-hub .forecast {
+  background: #101419;
+  border: 1px solid #353b43;
+  border-radius: 13px;
+  padding: 16px;
+}
+#guildeline-hub .forecast > .select {
+  width: 100%;
+  margin-top: 13px;
+}
+#guildeline-hub .forecast .textlink {
+  margin-top: 10px;
+  white-space: normal;
+  text-align: left;
+}
+#guildeline-hub .comparison {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 14px;
+}
+#guildeline-hub .comparison img {
+  display: block;
+  aspect-ratio: 2;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 7px;
+  margin: 5px 0;
+}
+#guildeline-hub .comparison b {
+  font-size: 0.9rem;
+}
+#guildeline-hub .comparison > div:last-child small {
+  color: var(--lime);
+}
+@media (min-width: 1280px) {
+  #guildeline-hub .hero {
+    min-height: clamp(326px, 24.5vw, 354px);
+  }
+}
+@media (min-width: 671px) and (max-width: 800px) {
+  #guildeline-hub .heroCopy {
+    padding-left: 24px;
+  }
+  #guildeline-hub h1 {
+    font-size: 1.85rem;
+  }
+  #guildeline-hub .hero .primary,
+  #guildeline-hub .hero .secondary {
+    padding: 0 12px;
+  }
+  #guildeline-hub .scene {
+    object-position: 70% center;
+  }
+}
+@media (max-width: 380px) {
+  #guildeline-hub .controls {
+    gap: 8px;
+  }
+  #guildeline-hub .controls .primary.small {
+    padding: 0 8px;
+  }
+  #guildeline-hub .controls .small svg {
+    width: 16px;
+  }
+  #guildeline-hub .avatars {
+    gap: 3px;
+  }
+  #guildeline-hub .avatars svg {
+    width: 27px;
+    height: 27px;
+  }
+}
+
+body:has(#guildeline-hub) [data-account-controls],
+body:has(#guildeline-hub) [data-site-footer] {
+  display: none;
+}
+#guildeline-hub {
+  min-height: 100dvh;
+}
+#guildeline-hub dialog {
+  margin: auto;
+}
+#guildeline-hub .local-note {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 15px 0 -16px;
+  font-size: 0.87rem;
+  color: #aab2be;
+}
+#guildeline-hub .local-note button {
+  color: var(--lime);
+}
+@media (max-width: 670px) {
+  #guildeline-hub .local-note {
+    margin: 12px 0 -9px;
+    justify-content: flex-start;
+  }
+}

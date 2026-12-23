@@ -37,6 +37,7 @@ export default async function Home() {
     <main id="main-content" className={styles.page}>
       <JsonLd data={homeJsonLd} />
       <div className={styles.pageNav}>
+        <Link href="/hub" className={styles.pageNavLink}>파티 찾기</Link>
         <Link href="/genre" className={styles.pageNavLink}>장르별 탐색</Link>
         <Link href="/blog" className={styles.pageNavLink}>블로그</Link>
       </div>

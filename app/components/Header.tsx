@@ -375,7 +375,7 @@ export default function Header() {
   return (
     <>
       {toast && <Toast message={toast} />}
-      <div className={styles.authFloat}>
+      <div data-account-controls className={styles.authFloat}>
         {session ? (
           <div className={styles.menuWrap}>
             {authState === 'unlinked_auth' && (

@@ -3,7 +3,7 @@ import styles from './Footer.module.css'
 
 export default function Footer() {
   return (
-    <footer className={styles.footer}>
+    <footer data-site-footer className={styles.footer}>
       <nav className={styles.links} aria-label="Footer links">
         <Link href="/blog">블로그 &amp; 게임 추천</Link>
         <span className={styles.sep} aria-hidden="true">·</span>
