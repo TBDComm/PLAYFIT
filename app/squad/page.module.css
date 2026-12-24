@@ -352,7 +352,7 @@
 
 /* ── Responsive ── */
 @media (max-width: 600px) {
-  .main { padding: 1.25rem 1rem; }
+  .main { padding: 5rem 1rem 1.25rem; }
   .title { font-size: 1.5rem; }
   .urlRow { grid-template-columns: 3.5rem 1fr auto; }
   .urlLabel { font-size: 0.75rem; }
