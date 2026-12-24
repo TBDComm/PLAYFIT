@@ -1,7 +1,7 @@
+import PublisherScript from '@/app/components/PublisherScript'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Breadcrumb from '@/app/components/Breadcrumb'
-import AdUnit from '@/app/components/AdUnit'
 import JsonLd from '@/app/components/JsonLd'
 import { getPost, getAllSlugs } from '@/lib/blog'
 import styles from './page.module.css'
@@ -130,11 +130,10 @@ export default async function BlogPostPage({
         </header>
 
         <article className={styles.prose}>
+          <PublisherScript />
           <Content />
         </article>
 
-        {/* Ad — end of post, before footer */}
-        <AdUnit slot="0000000000" format="auto" minHeight={250} className={styles.adUnit} />
 
         <div className={styles.footer}>
           <Link href="/blog" className={styles.backLink}>← 블로그 목록으로</Link>

@@ -15,14 +15,15 @@ export default function PrivacyPage() {
         <span className={styles.backLogoAccent}>GUILD</span>ELINE
       </Link>
       <h1>개인정보처리방침</h1>
-      <p className={styles.updated}>최종 업데이트: 2026년 3월 18일</p>
+      <p className={styles.updated}>최종 업데이트: 2026년 12월 24일</p>
 
       <h2>1. 수집하는 개인정보</h2>
       <p>Guildeline은 서비스 제공을 위해 아래 정보를 수집합니다.</p>
       <ul>
         <li>이메일 주소 — 이메일·비밀번호 또는 Google 계정으로 가입 시</li>
         <li>Steam ID / 프로필 URL — Steam 계정 연동 또는 Steam 로그인 시</li>
-        <li>Steam 플레이 기록 — 게임 추천 생성 시 Steam Web API를 통해 실시간으로 가져오며, 서버에 저장하지 않습니다</li>
+        <li>Steam 공개 게임 목록과 플레이 기록 — 추천과 공통 보유 게임 비교에 사용합니다. 공통 보유 게임 비교 결과는 별도의 공유 세션으로 저장하지 않습니다.</li>
+        <li>스쿼드 추천 — 멤버 Steam ID, 취향 분석과 추천 결과를 Supabase에 저장합니다. 공유 링크를 가진 사람은 만료 전까지 결과를 볼 수 있습니다</li>
         <li>게임 태그 가중치 — 추천 결과에 대한 피드백을 바탕으로 Supabase에 저장되는 취향 데이터</li>
       </ul>
 
@@ -31,18 +32,18 @@ export default function PrivacyPage() {
       <ul>
         <li>로그인 세션 유지 (Supabase 인증 쿠키)</li>
         <li>Google Analytics 4 — 페이지 조회 및 상호작용 측정 (익명 데이터)</li>
-        <li>Google AdSense — 관심 기반 광고 게재 (향후 적용 예정)</li>
+        <li>Google AdSense — 사이트 확인 및 광고 게재 시 Google과 제3자 광고 제공업체가 쿠키를 사용하여 이전 방문에 따른 광고를 제공할 수 있습니다.</li>
       </ul>
       <p>
-        브라우저 설정에서 쿠키를 비활성화할 수 있으나, 일부 기능이 제한될 수 있습니다.
+        브라우저 설정에서 쿠키를 비활성화할 수 있으나, 일부 기능이 제한될 수 있습니다. <a href="https://myadcenter.google.com/">Google 내 광고 센터</a>에서 개인 맞춤 광고를 관리할 수 있습니다. <a href="https://policies.google.com/technologies/partner-sites?hl=ko">Google의 데이터 이용 안내</a>도 확인하세요.
       </p>
 
       <h2>3. 제3자 서비스</h2>
       <ul>
-        <li>Steam Web API (Valve Corporation) — 게임 정보 및 플레이 기록 조회</li>
+        <li>Steam (Valve Corporation) — 게임 검색어를 상점에 전달하며 게임 이미지, 보유 목록 및 플레이 기록을 조회합니다</li>
         <li>Google OAuth — Google 계정 로그인</li>
         <li>Google Analytics 4 — 서비스 이용 통계</li>
-        <li>Google AdSense — 광고 서비스 (향후 적용 예정)</li>
+        <li>Google AdSense — 광고 서비스</li>
         <li>Supabase — 사용자 인증 및 데이터 저장 (EU 표준 계약 조항 준수)</li>
         <li>Anthropic Claude API — 게임 추천 생성 (입력 데이터는 모델 학습에 사용되지 않습니다)</li>
       </ul>

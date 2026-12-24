@@ -93,7 +93,7 @@ export default async function GenrePage() {
         <Breadcrumb items={[{ label: '홈', href: '/' }, { label: '장르별 탐색' }]} />
         <h1 className={styles.title}>장르별 탐색</h1>
         <p className={styles.stat}>
-          Guildeline이 분석한 장르 {genres.length.toLocaleString('en-US')}개 · 총 82,816개 게임
+          Guildeline이 분석한 장르 {genres.length.toLocaleString('en-US')}개
         </p>
         <p className={styles.desc}>관심 있는 장르를 선택해 게임을 탐색해 보세요.</p>
 

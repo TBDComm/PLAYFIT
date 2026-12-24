@@ -3,7 +3,6 @@ import { createClient } from '@supabase/supabase-js'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import Breadcrumb from '@/app/components/Breadcrumb'
-import AdUnit from '@/app/components/AdUnit'
 import JsonLd from '@/app/components/JsonLd'
 import styles from './page.module.css'
 
@@ -207,11 +206,6 @@ export default async function GenreSlugPage({
                 )
               })}
             </ol>
-
-            {/* Ad — between game list rows, after item 10 */}
-            {games.length > 10 && (
-              <AdUnit slot="0000000000" format="auto" minHeight={90} className={styles.adUnit} />
-            )}
 
             {games.length > 10 && (
               <ol className={styles.gameGrid} start={11} aria-label={`${genreName} 게임 목록 (계속)`}>

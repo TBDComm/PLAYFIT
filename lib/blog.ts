@@ -1,3 +1,4 @@
+import { meta as squadMeta, default as SquadPlaybook } from '@/content/articles/squad-playbook'
 import type { ComponentType } from 'react'
 
 // 블로그 포스트
@@ -64,6 +65,7 @@ function fromArticle(
 }
 
 const registry: PostEntry[] = [
+  fromArticle(squadMeta, SquadPlaybook),
   { meta: meta1, Content: Content1 },
   { meta: meta2, Content: Content2 },
   { meta: meta3, Content: Content3 },

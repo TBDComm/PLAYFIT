@@ -29,3 +29,6 @@ npm-debug.log*
 
 # Marketing skill references (local only — clone separately if needed)
 marketing-skills/
+
+# Generated at build time
+/public/steam-index/

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "pages:build": "npx @cloudflare/next-on-pages",
+    "pages:build": "node scripts/steam-index.mjs && npx @cloudflare/next-on-pages",
     "preview": "npx wrangler pages dev .vercel/output/static"
   },
   "dependencies": {

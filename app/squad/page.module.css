@@ -363,3 +363,9 @@
   .input, .addBtn, .removeBtn, .toggleBtn, .submitBtn { transition: none; }
   .urlChecking { animation: none; }
 }
+
+.explain { font-size:.94rem; color:#b7bdc7; line-height:1.7; word-break:keep-all; }
+.common { display:grid; gap:14px; width:min(100%,600px); margin:32px auto 70px; scroll-margin-top:84px; }
+.common > a { display:flex; gap:12px; justify-content:space-between; padding:12px 2px; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+.common > a span { font-size:.84rem; color:var(--accent); white-space:nowrap; }
+.common input { accent-color:var(--accent); }

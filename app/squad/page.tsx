@@ -37,6 +37,12 @@ export default function SquadPage() {
 
   const [urls, setUrls] = useState<string[]>(['', ''])
   const [validations, setValidations] = useState<ValidationStatus[]>(['idle', 'idle'])
+  const [common, changeMode] = useState(false)
+  const [results, show] = useState<{appid:number; name:string; multi:boolean}[] | null>(null)
+  const [onlyMulti, filter] = useState(false)
+  const [term, find] = useState('')
+  const [limit, setLimit] = useState(24)
+  const matches = results?.filter(g => (!onlyMulti || g.multi) && g.name.toLowerCase().includes(term.trim().toLowerCase()))
   const [budget, setBudget] = useState('')
   const [freeOnly, setFreeOnly] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -55,6 +61,8 @@ export default function SquadPage() {
     const existing = debounceRefs.current.get(index)
     if (existing) clearTimeout(existing)
 
+    const version = (versionRefs.current.get(index) ?? 0) + 1
+    versionRefs.current.set(index, version)
     if (!STEAM_URL_REGEX.test(url)) {
       setValidations(prev => {
         const next = [...prev]
@@ -70,10 +78,6 @@ export default function SquadPage() {
       next[index] = 'checking'
       return next
     })
-
-    // 버전 증가 — 구버전 응답 무시용
-    const version = (versionRefs.current.get(index) ?? 0) + 1
-    versionRefs.current.set(index, version)
 
     const timer = setTimeout(async () => {
 
@@ -104,6 +108,7 @@ export default function SquadPage() {
   useEffect(() => {
     if (contextSteamId) {
       const url = `https://steamcommunity.com/profiles/${contextSteamId}`
+      show(null)
       setUrls(prev => {
         const next = [...prev]
         next[0] = url
@@ -119,6 +124,7 @@ export default function SquadPage() {
   }, [error])
 
   function handleUrlChange(index: number, value: string) {
+    show(null)
     setUrls(prev => {
       const next = [...prev]
       next[index] = value
@@ -129,12 +135,14 @@ export default function SquadPage() {
 
   function addMember() {
     if (urls.length < 4) {
+      show(null)
       setUrls(prev => [...prev, ''])
       setValidations(prev => [...prev, 'idle'])
     }
   }
 
   function removeMember(index: number) {
+    show(null)
     // 버전 bump — 해당 슬롯의 진행 중인 요청 무효화
     versionRefs.current.set(index, (versionRefs.current.get(index) ?? 0) + 1)
     const existing = debounceRefs.current.get(index)
@@ -161,6 +169,26 @@ export default function SquadPage() {
     }
 
     setLoading(true)
+    if (common) {
+      show(null)
+      try {
+        const res = await fetch('/api/squad/common', {
+          method:'POST', headers: {'content-type':'application/json'},
+          body: JSON.stringify({memberUrls:filled}),
+        })
+        const data = await res.json()
+        if (!res.ok) setError(data.message || '목록을 가져오지 못했어요.')
+        else {
+          find('')
+          filter(false)
+          setLimit(24)
+          show(data.games)
+          requestAnimationFrame(() => document.getElementById('common-games')?.focus())
+        }
+      } catch { setError('목록을 가져오지 못했어요.') }
+      finally { setLoading(false) }
+      return
+    }
     try {
       const res = await fetch('/api/squad', {
         method: 'POST',
@@ -190,26 +218,34 @@ export default function SquadPage() {
 
   return (
     <>
-      {loading && <LoadingOverlay message="스쿼드 취향 분석 중…" />}
+      {loading && <LoadingOverlay message={common ? "공통 라이브러리 확인 중…" : "스쿼드 취향 분석 중…"} />}
 
-      <main className={styles.main}>
+      <main id="main-content" className={styles.main}>
         <header className={styles.header}>
-          <h1 className={styles.title}>스쿼드 추천</h1>
+          <h1 className={styles.title}>스쿼드 분석</h1>
           <p className={styles.subtitle}>
-            2~4명의 Steam URL을 입력하면 모두가 즐길 수 있는 게임을 찾아드려요.
+            2~4명의 공개 Steam 프로필로 함께 할 게임을 찾아보세요.
           </p>
         </header>
 
         <form onSubmit={handleSubmit} className={styles.form} noValidate>
-          {/* URL 입력 행들 */}
-          <fieldset className={styles.urlFieldset}>
+          <div className={styles.modeToggle}>
+            {['새 게임 추천', '공통 보유 게임'].map((label, i) =>
+              <button key={label} type="button" disabled={loading} aria-pressed={common === !!i}
+                className={`${styles.toggleBtn} ${common === !!i ? styles.toggleActive : ''}`}
+                onClick={() => { changeMode(!!i); setError(null); show(null) }}>{label}</button>)}
+          </div>
+          <p className={styles.explain}>{common
+            ? '공개 라이브러리에 모두 표시되는 게임을 찾습니다. 무료 게임은 플레이한 기록에 따라 달라질 수 있어요. 비교 결과는 공유 링크로 저장하지 않아요.'
+            : '플레이 기록에서 공통 취향을 찾고 멤버가 이미 가진 게임은 추천 후보에서 제외해요. 분석 결과에는 공유 링크가 만들어집니다.'}</p>
+          <fieldset className={styles.urlFieldset} disabled={loading}>
             <legend className={styles.fieldLabel}>
               멤버 Steam 프로필 URL
               <span className={styles.countBadge}>{urls.length} / 4</span>
             </legend>
 
             {urls.map((url, index) => {
-              const validation = validations[index] ?? 'idle'
+              const validation = common && validations[index] === 'insufficient' ? 'idle' : validations[index] ?? 'idle'
               const errorMsg = VALIDATION_MESSAGES[validation] ?? null
               const isInvalid = INVALID_STATUSES.includes(validation)
               return (
@@ -275,7 +311,7 @@ export default function SquadPage() {
           </fieldset>
 
           {/* 예산 설정 */}
-          <div className={styles.optionRow}>
+          {!common && <div className={styles.optionRow}>
             <div className={styles.modeToggle}>
               <button
                 type="button"
@@ -317,7 +353,7 @@ export default function SquadPage() {
                 </div>
               </div>
             )}
-          </div>
+          </div>}
 
           {/* 에러 메시지 */}
           {error && (
@@ -336,9 +372,22 @@ export default function SquadPage() {
             className={styles.submitBtn}
             disabled={loading}
           >
-            취향 분석 시작
+            {common ? '공통 게임 찾기' : '취향 분석 시작'}
           </button>
         </form>
+        {results && matches && <section tabIndex={-1} id="common-games" className={styles.common}>
+          <h2>함께 보유한 게임 {results.length}개</h2>
+          {results.length ? <>
+            <p className={styles.explain}>멀티플레이 태그는 참고용이에요. 온라인 협동과 지원 인원은 상점에서 확인해 주세요.</p>
+            <input type="search" placeholder="공통 게임 검색" aria-label="공통 게임 검색" value={term}
+              className={styles.input} onChange={e=>{find(e.target.value);setLimit(24)}} />
+            <label><input type="checkbox" checked={onlyMulti} onChange={e=>{filter(e.target.checked);setLimit(24)}}/> 멀티·협동 태그가 있는 게임만 보기</label>
+            <p role="status">{matches.length}개 일치</p>
+            {matches.slice(0,limit).map(g => <a key={g.appid} target="_blank" rel="noreferrer"
+              href={'https://store.steampowered.com/app/'+g.appid+'/'}>{g.name}<span>{g.multi && '멀티·협동 · '}Steam ↗</span></a>)}
+            {matches.length > limit && <button className={styles.addBtn} onClick={()=>setLimit(limit+24)}>더 보기</button>}
+          </> : <p>모두에게 공통된 게임이 없어요. 새 게임 추천에서 무료 게임을 찾아보세요.</p>}
+        </section>}
       </main>
     </>
   )
