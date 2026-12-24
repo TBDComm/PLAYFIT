@@ -24,29 +24,52 @@ export async function GET(request: Request) {
   if (mode === 'coop') query.set('category3', '9')
   if (mode === 'free') query.set('maxprice', 'free')
   let hits: Hit[] | null = null
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 6000)
   try {
     const res = await fetch('https://store.steampowered.com/search/results/?' + query, {
-      signal: AbortSignal.timeout(5500), redirect: 'error',
+      signal: controller.signal,
+      headers: { Accept:'application/json', 'Accept-Language':'ko-KR,ko;q=0.9,en;q=0.7' },
     })
     if (res.ok) {
       const data = await res.json() as {items?: Hit[]}
       if (Array.isArray(data.items)) hits = data.items
     }
   } catch { /* Try the existing Guildeline tag cache below. */ }
+  finally { clearTimeout(timer) }
   const games = new Map<number, Game>()
   for (const item of hits ?? []) {
     const match = item.logo?.match(/^https:\/\/[\w.-]+\.steamstatic\.com\/(?:store_item_assets\/)?steam\/apps\/(\d+)\//)
     if (match && item.name) games.set(+match[1], {id: +match[1], title: item.name, image: item.logo})
+  }
+  if (!games.size && q && mode === 'all' && page === 1) {
+    const term = new URLSearchParams({term:q,l:'korean',cc:'kr'})
+    try {
+      const res = await fetch('https://store.steampowered.com/api/storesearch/?' + term)
+      if (res.ok) {
+        const data = await res.json() as {items?: {type:string;name:string;id:number}[]}
+        for (const g of data.items ?? []) {
+          if (g.type === 'app' && Number.isSafeInteger(g.id) && g.name)
+            games.set(g.id,{id:g.id,title:g.name})
+        }
+        if (games.size) hits = []
+      }
+    } catch { /* Public title index and search DB also support lookups. */ }
   }
   let fallback = false
   let more = (hits?.length ?? 0) >= 25
   try {
     const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
     const table = () => db.from('games_cache').select('appid,name,tags')
-    const useDb = mode === 'all' && (hits === null || (page === 1 && !games.size && !!q))
+    const useDb = hits === null || (page === 1 && !games.size && !!q)
+    const search = table()
+    if (q) search.ilike('name', '%' + q.replace(/[%_\\]/g, '\\$&') + '%')
+    if (mode === 'multi') search.not('tags->Multiplayer', 'is', null)
+    if (mode === 'coop') search.not('tags->Co-op', 'is', null)
+    if (mode === 'free') search.eq('is_free', true)
     const fields = useDb
-      ? table().ilike('name', '%' + q.replace(/[%_\\]/g, '\\$&') + '%')
-        .order('name').order('appid').range((page - 1) * 25, page * 25)
+      ? search.order('metacritic_score', {ascending:false, nullsFirst:false})
+          .order('appid').range((page - 1) * 25, page * 25)
       : games.size ? table().in('appid', [...games.keys()].map(String)) : null
     if (fields) {
       const {data, error} = await fields
@@ -57,7 +80,7 @@ export async function GET(request: Request) {
         }
         for (const row of (data as Row[]).slice(0, 25)) {
           const id = Number(row.appid)
-          const g = games.get(id) ?? {id, title: row.name}
+          const g = games.get(id) ?? {id, title: row.name.trim()}
           g.tags = Object.entries(row.tags ?? {}).sort((a,b) => b[1] - a[1]).slice(0,3).map(([t]) => t)
           games.set(id, g)
         }

@@ -27,6 +27,19 @@ async function getIndex(index: Index) {
   return cachedIndex
 }
 
+function findTitles(list: Title[], q: string) {
+  const key = norm(q)
+  if (!key) return list
+  const exact: Title[] = [], prefix: Title[] = [], other: Title[] = []
+  for (const row of list) {
+    const title = norm(row[1])
+    if (String(row[0]) === key || title === key) exact.push(row)
+    else if (title.startsWith(key)) prefix.push(row)
+    else if (title.includes(key)) other.push(row)
+  }
+  return [...exact, ...prefix, ...other]
+}
+
 function Card({g}: {g: Game}) {
   const [broken, setBroken] = useState(0)
   const store = 'https://store.steampowered.com/app/' + g.id + '/'
@@ -71,14 +84,22 @@ export default function SteamShelf() {
       if (mode === 'index' && index) {
         const list = await getIndex(index)
         if (abort.signal.aborted) return
-        const key = norm(q)
-        const rows = key ? list.filter(([id,t]) => String(id) === key || norm(t).includes(key)) : list
+        const rows = findTitles(list, q)
         setTotal(rows.length)
         setData({items: rows.slice((page-1)*24,page*24).map(([id,title])=>({id,title})), more: rows.length > page*24})
       } else {
         const res = await fetch('/api/catalog?' + new URLSearchParams({q:q.trim(), mode, page:String(page)}), { signal:abort.signal })
         const result = await res.json() as Page
         if (!res.ok || !Array.isArray(result.items)) throw Error()
+        if (result.fallback && mode === 'all' && q.trim() && page === 1 && index && !result.more) {
+          const list = await getIndex(index).catch(() => [])
+          if (abort.signal.aborted) return
+          const byId = new Map(result.items.map(g=>[g.id,g]))
+          for (const [id,title] of findTitles(list,q).slice(0,24)) {
+            if (!byId.has(id)) byId.set(id, {id,title})
+          }
+          result.items = [...byId.values()]
+        }
         if (!abort.signal.aborted) setData(result)
       }
     }
@@ -108,7 +129,7 @@ export default function SteamShelf() {
       </div>
       <span aria-live="polite">{mode === 'index' && index
         ? index.date + ' 기준' + (data && !data.error ? ' · ' + total.toLocaleString('ko-KR') + '개' : '')
-        : data?.fallback ? '길드라인 태그 DB' : 'Steam 한국 상점'}</span>
+        : data?.fallback ? '길드라인 보관 목록' : 'Steam 한국 상점'}</span>
     </div>
     {!data ? <div className={styles.grid} role="status" aria-label="게임 불러오는 중">
       {Array.from({length:4},(_,i)=><div key={i} className={styles.placeholder}/>)}
@@ -118,6 +139,7 @@ export default function SteamShelf() {
         {index && mode !== 'index' && <button onClick={()=>{choose('index');go(1)}}>전체 목록에서 찾기</button>}
       </div> : <div className={styles.grid}>{data.items.slice(0, limit).map(g=><Card key={g.id} g={g}/>)}</div>}
     {data && <div className={styles.pager}>
+      {mode === 'all' && !!q.trim() && index && <button onClick={()=>{choose('index');turn(1)}}>전체 목록에서 검색</button>}
       {page > 1 && <button onClick={()=>turn(page-1)}><ChevronLeft size={16}/>이전</button>}
       {page > 1 && <span>{page} 페이지</span>}
       {limit < data.items.length && <button onClick={()=>setLimit(n=>n+8)}>더 보기</button>}
