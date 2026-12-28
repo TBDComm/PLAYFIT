@@ -356,6 +356,9 @@ export default async function GamePage({
 
 
         {/* 커뮤니티 댓글 — SQ-9~SQ-10 */}
+        <Link href={'/community?tab=reviews&game=' + appid} className={styles.ctaLink}>
+          멀티플레이 평점과 파티 보기 →
+        </Link>
         <CommentsSection appid={appid} />
 
         {/* CTA */}

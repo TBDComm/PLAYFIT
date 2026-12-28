@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { createBrowserClient } from '@supabase/ssr'
+import { useAuth } from '@/app/context/AuthContext'
 import type { GameComment } from '@/types'
 import styles from './page.module.css'
 
@@ -30,7 +30,8 @@ interface Props {
 export default function CommentsSection({ appid }: Props) {
   const [comments, setComments] = useState<GameComment[]>([])
   const [loadState, setLoadState] = useState<'loading' | 'ok' | 'error'>('loading')
-  const [userId, setUserId] = useState<string | null>(null)
+  const { session } = useAuth()
+  const userId = session?.user.id ?? null
 
   // 루트 댓글 폼
   const [body, setBody] = useState('')
@@ -46,25 +47,17 @@ export default function CommentsSection({ appid }: Props) {
   const confirmBtnRef = useRef<HTMLButtonElement>(null)
   const replyTextareaRef = useRef<HTMLTextAreaElement>(null)
 
-  // Supabase 브라우저 클라이언트 — ref로 보관 (재렌더 불필요)
-  const supabaseRef = useRef(
-    createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    )
-  )
-
   useEffect(() => {
-    Promise.all([
-      fetch(`/api/games/${appid}/comments`).then(r => r.json()),
-      supabaseRef.current.auth.getSession(),
-    ])
-      .then(([data, { data: { session } }]) => {
+    const controller = new AbortController()
+    fetch(`/api/games/${appid}/comments`, { signal: controller.signal })
+      .then(r => { if (!r.ok) throw Error(); return r.json() })
+      .then(data => {
+        if (controller.signal.aborted) return
         setComments(data.comments ?? [])
-        setUserId(session?.user.id ?? null)
         setLoadState('ok')
       })
-      .catch(() => setLoadState('error'))
+      .catch(() => { if (!controller.signal.aborted) setLoadState('error') })
+    return () => controller.abort()
   }, [appid])
 
   async function handlePost(parentId: string | null, text: string) {
@@ -108,10 +101,11 @@ export default function CommentsSection({ appid }: Props) {
 
   async function handleDelete(commentId: string) {
     try {
-      await fetch(`/api/games/${appid}/comments?id=${commentId}`, { method: 'DELETE' })
-      setComments(curr => curr.filter(c => c.id !== commentId))
+      const res = await fetch(`/api/games/${appid}/comments?id=${commentId}`, { method: 'DELETE' })
+      if (!res.ok) throw Error()
+      setComments(curr => curr.filter(c => c.id !== commentId && c.parent_id !== commentId))
     } catch {
-      // silent — 댓글 목록은 그대로 유지
+      setRootError('댓글을 삭제하지 못했습니다. 다시 시도해 주세요.')
     } finally {
       setConfirmDeleteId(null)
     }
@@ -149,7 +143,7 @@ export default function CommentsSection({ appid }: Props) {
   if (loadState === 'loading') {
     return (
       <section className={styles.commentsSection} aria-labelledby="comments-heading">
-        <h2 id="comments-heading" className={styles.sectionTitle}>커뮤니티</h2>
+        <h2 id="comments-heading" className={styles.sectionTitle}>게임 댓글</h2>
         <p className={styles.commentsStatus}>불러오는 중…</p>
       </section>
     )
@@ -158,7 +152,7 @@ export default function CommentsSection({ appid }: Props) {
   if (loadState === 'error') {
     return (
       <section className={styles.commentsSection} aria-labelledby="comments-heading">
-        <h2 id="comments-heading" className={styles.sectionTitle}>커뮤니티</h2>
+        <h2 id="comments-heading" className={styles.sectionTitle}>게임 댓글</h2>
         <p className={styles.commentsStatus}>댓글을 불러오지 못했습니다. 페이지를 새로고침해 주세요.</p>
       </section>
     )
@@ -168,7 +162,7 @@ export default function CommentsSection({ appid }: Props) {
 
   return (
     <section className={styles.commentsSection} aria-labelledby="comments-heading">
-      <h2 id="comments-heading" className={styles.sectionTitle}>커뮤니티</h2>
+      <h2 id="comments-heading" className={styles.sectionTitle}>게임 댓글</h2>
 
       {/* 댓글 작성 폼 — 로그인 유저만 */}
       {userId ? (
@@ -204,7 +198,7 @@ export default function CommentsSection({ appid }: Props) {
           </div>
         </div>
       ) : (
-        <p className={styles.commentsLoginPrompt}>댓글을 작성하려면 로그인이 필요합니다.</p>
+        <button type="button" className={styles.commentsLoginPrompt} onClick={() => window.dispatchEvent(new Event('guildeline:open-login'))}>로그인하고 댓글 남기기 →</button>
       )}
 
       {/* 댓글 목록 */}

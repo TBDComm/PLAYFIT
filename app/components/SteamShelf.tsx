@@ -6,40 +6,9 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, Gamepad2, Search, X } from 'lu
 import styles from '../discovery.module.css'
 
 type Game = {id: number; title: string; image?: string; tags?: string[]}
-type Index = {count: number; chunks: number; date: string}
-type Title = [number, string]
+import { getIndex, findTitles, type Index } from '@/lib/steam-index'
 type Page = {items: Game[]; more: boolean; fallback?: boolean; error?: string}
 const filters = [['all', '전체'], ['multi', '멀티플레이'], ['coop', '협동'], ['free', '무료'], ['index', '전체 목록']]
-const norm = (s: string) => s.toLowerCase().replace(/[\s.:™®'’-]+/g, '')
-let cachedIndex: Promise<Title[]> | undefined
-async function getIndex(index: Index) {
-  if (!cachedIndex) {
-    cachedIndex = Promise.all(Array.from({length:index.chunks}, async (_,i) => {
-      const res = await fetch('/steam-index/' + i + '.json?v=' + index.date)
-      if (!res.ok) throw Error()
-      return await res.json() as Title[]
-    })).then(rows => {
-      const items = rows.flat()
-      if (items.length !== index.count) throw Error()
-      return items
-    }).catch(e => { cachedIndex = undefined; throw e })
-  }
-  return cachedIndex
-}
-
-function findTitles(list: Title[], q: string) {
-  const key = norm(q)
-  if (!key) return list
-  const exact: Title[] = [], prefix: Title[] = [], other: Title[] = []
-  for (const row of list) {
-    const title = norm(row[1])
-    if (String(row[0]) === key || title === key) exact.push(row)
-    else if (title.startsWith(key)) prefix.push(row)
-    else if (title.includes(key)) other.push(row)
-  }
-  return [...exact, ...prefix, ...other]
-}
-
 function Card({g}: {g: Game}) {
   const [broken, setBroken] = useState(0)
   const store = 'https://store.steampowered.com/app/' + g.id + '/'
@@ -55,8 +24,9 @@ function Card({g}: {g: Game}) {
       <h3 title={g.title}>{g.title}</h3>
       <p>{g.tags?.length ? g.tags.join(' · ') : 'Steam · AppID ' + g.id}</p>
       <div>
+        <Link prefetch={false} href={'/community?tab=reviews&game=' + g.id}>평가·댓글</Link>
         {g.tags && <Link prefetch={false} href={'/games/' + g.id}>비슷한 게임</Link>}
-        <a href={store} target="_blank" rel="noreferrer">Steam <ArrowUpRight size={15}/></a>
+        <a href={store} target="_blank" rel="noreferrer" aria-label="Steam 열기"><span>Steam</span><ArrowUpRight size={15}/></a>
       </div>
     </div>
   </article>

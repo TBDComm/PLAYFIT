@@ -15,7 +15,7 @@ export default function PrivacyPage() {
         <span className={styles.backLogoAccent}>GUILD</span>ELINE
       </Link>
       <h1>개인정보처리방침</h1>
-      <p className={styles.updated}>최종 업데이트: 2026년 12월 24일</p>
+      <p className={styles.updated}>최종 업데이트: 2026년 12월 28일</p>
 
       <h2>1. 수집하는 개인정보</h2>
       <p>Guildeline은 서비스 제공을 위해 아래 정보를 수집합니다.</p>
@@ -49,6 +49,15 @@ export default function PrivacyPage() {
       </ul>
 
       <h2>4. 개인정보 보관 및 삭제</h2>
+      <p>
+        커뮤니티에서는 로그인 계정과 모집방, 참여 기록, 대화, 게임 평가 및 댓글을 연결해 저장합니다.
+        모집 글과 참여 인원 수, 평가 및 댓글은 공개되며, 대화는 해당 방의 현재 참여자만 읽을 수 있습니다.
+        공개 글에 연락처나 초대 코드를 적지 마세요.
+      </p>
+      <p>
+        방장이 방을 닫으면 참여 기록과 대화도 삭제됩니다. 시작 시각으로부터 3시간이 지난 방은 접근이 차단되고
+        다음 모집방 생성 시 기록과 대화가 함께 삭제됩니다. 평가와 댓글은 직접 삭제하거나 계정을 삭제할 때까지 보관합니다.
+      </p>
       <p>
         계정 삭제를 요청하시면 저장된 이메일, Steam ID, 태그 가중치 데이터를 삭제합니다.
         삭제 요청은 아래 이메일로 보내주세요.

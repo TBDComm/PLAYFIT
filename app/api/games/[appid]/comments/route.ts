@@ -67,11 +67,11 @@ export async function POST(
   const supabase = createSupabase(cookieStore)
 
   // 인증 확인
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session) {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) {
     return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 })
   }
-  const userId = session.user.id
+  const userId = user.id
 
   // 입력 검증
   const commentBody = typeof body.body === 'string' ? body.body.trim() : ''
@@ -79,6 +79,12 @@ export async function POST(
     return NextResponse.json({ error: '댓글은 1~500자 사이여야 합니다.' }, { status: 400 })
   }
   const parentId = typeof body.parent_id === 'string' ? body.parent_id : null
+
+  if (parentId !== null) {
+    const { data: parent } = await supabase.from('game_comments').select('id')
+      .eq('id', parentId).eq('appid', appid).is('parent_id', null).maybeSingle()
+    if (!parent) return NextResponse.json({ error: '원래 댓글을 찾지 못했습니다.' }, { status: 400 })
+  }
 
   // rate limit: 최근 1시간 댓글 수 확인
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
@@ -115,7 +121,7 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ appid: string }> }
 ) {
-  await params // appid 불필요하지만 시그니처 일치
+  const { appid } = await params
   const commentId = new URL(req.url).searchParams.get('id')
   if (!commentId) {
     return NextResponse.json({ error: '삭제할 댓글 id가 필요합니다.' }, { status: 400 })
@@ -124,8 +130,8 @@ export async function DELETE(
   const cookieStore = await cookies()
   const supabase = createSupabase(cookieStore)
 
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session) {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) {
     return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 })
   }
 
@@ -133,8 +139,9 @@ export async function DELETE(
   const { error } = await supabase
     .from('game_comments')
     .delete()
+    .eq('appid', appid)
     .eq('id', commentId)
-    .eq('user_id', session.user.id) // 명시적 필터 (RLS 이중 보호)
+    .eq('user_id', user.id) // 명시적 필터 (RLS 이중 보호)
 
   if (error) {
     return NextResponse.json({ error: 'GENERAL_ERROR' }, { status: 500 })

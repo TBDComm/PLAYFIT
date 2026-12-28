@@ -3,7 +3,8 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import JsonLd from './components/JsonLd'
-import { ArrowUpRight, UsersRound, Sparkles, BookOpen } from 'lucide-react'
+import { ArrowUpRight, UsersRound, MessagesSquare, BookOpen } from 'lucide-react'
+import HubNav from './components/HubNav'
 import SteamShelf from './components/SteamShelf'
 import RecommendationForm from './components/RecommendationForm'
 import SavedGames from './components/SavedGames'
@@ -29,21 +30,7 @@ export default function Home() {
     <main id="main-content" className={styles.home}>
       <PublisherScript />
       <JsonLd data={homeJsonLd} />
-      <header className={styles.bar}>
-        <div className={styles.shell}>
-          <Link className={styles.logo} href="/" aria-label="Guildeline 홈">
-            <Image src="/guildeline-logo.png" width={36} height={36} alt="" unoptimized />
-            <span><b>GUILD</b>ELINE</span>
-          </Link>
-          <nav aria-label="주 메뉴">
-            <a href="#explore">게임 탐색</a>
-            <Link href="/squad">스쿼드 분석</Link>
-            <a href="#personal">내 취향 추천</a>
-            <Link href="/genre">장르별 탐색</Link>
-            <Link href="/blog">게임 가이드</Link>
-          </nav>
-        </div>
-      </header>
+      <HubNav />
       <div className={styles.shell}>
         <section className={styles.hero}>
           <Image unoptimized priority fill alt="" src="/hub-art/camp.png" />
@@ -53,7 +40,7 @@ export default function Home() {
             <p>친구들과 함께 가진 게임을 찾고, 플레이 기록으로 취향을 비교해 보세요.</p>
             <div className={styles.actions}>
               <Link href="/squad"><UsersRound size={20}/>스쿼드 분석</Link>
-              <a href="#personal"><Sparkles size={19}/>내 취향 추천</a>
+              <Link href="/community"><MessagesSquare size={19}/>파티 찾기</Link>
             </div>
           </div>
         </section>
