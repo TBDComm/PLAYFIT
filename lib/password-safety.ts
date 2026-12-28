@@ -6,15 +6,25 @@ export async function newPasswordError(password: string): Promise<string | null>
     const bytes = new TextEncoder().encode(password)
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', bytes))
     const hex = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase()
-    const response = await fetch('/api/password-range', {
+    const prefix = hex.slice(0, 5)
+    const proxy = await fetch('/api/password-range', {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain' },
-      body: hex.slice(0, 5),
+      body: prefix,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       redirect: 'error',
       cache: 'no-store',
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(8000),
+    }).catch(() => null)
+    // Keep registration available when an edge provider cannot reach the range API.
+    const response = proxy?.ok ? proxy : await fetch('https://api.pwnedpasswords.com/range/' + prefix, {
+      headers: { 'Add-Padding': 'true' },
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      redirect: 'error',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(7000),
     })
     if (!response.ok) return offline
     const rows = (await response.text()).trim().split(/\r?\n/)

@@ -20,8 +20,7 @@ export async function POST(req: Request) {
   try {
     const upstream = await fetch('https://api.pwnedpasswords.com/range/' + prefix, {
       headers: { 'Add-Padding': 'true', 'User-Agent': 'Guildeline-Password-Check' },
-      redirect: 'error',
-      cache: 'no-store',
+      redirect: 'manual',
       signal: AbortSignal.timeout(7000),
     })
     if (upstream.status === 200) return new Response(upstream.body, { headers })

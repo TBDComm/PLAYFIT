@@ -13,10 +13,12 @@ try {
   let rows = tail + ':3\r\n' + filler
   let hits = 0
   let outage = false
+  let proxyUnavailable = false
   globalThis.fetch = async (url, options) => {
     if (url === '/api/password-range') {
       assert.equal(options.body, prefix)
       assert.equal(options.credentials, 'omit')
+      if (proxyUnavailable) return new Response(null, { status: 503 })
       return POST(new Request('https://guildeline.com' + url, options))
     }
     hits++
@@ -32,11 +34,14 @@ try {
   assert.match(await newPasswordError(value), /유출 기록/)
   rows = tail + ':0\r\n' + filler
   assert.equal(await newPasswordError(value), null)
+  proxyUnavailable = true
+  assert.equal(await newPasswordError(value), null)
+  proxyUnavailable = false
   rows = 'broken'
   assert.match(await newPasswordError(value), /다시 시도/)
   outage = true
   assert.match(await newPasswordError(value), /다시 시도/)
-  assert.equal(hits, 4)
+  assert.equal(hits, 6)
   console.log('PASS prefix-only, reject invalid inputs, block known leak, ignore padding, handle outages')
 } finally {
   globalThis.fetch = originalFetch

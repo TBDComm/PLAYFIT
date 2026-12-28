@@ -8,23 +8,48 @@
 import { createClient } from '@supabase/supabase-js'
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
+const onActions = process.env.GITHUB_ACTIONS === 'true'
+const key = onActions ? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY : process.env.SUPABASE_SERVICE_ROLE_KEY
+if (!SUPABASE_URL || !key) throw Error('Missing Supabase URL or key for this environment')
 
-if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-  console.error('Missing env vars: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY')
-  process.exit(1)
-}
-
-// Only run this importer in a trusted server environment. Public users have read-only access.
-const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+const supabase = createClient(SUPABASE_URL, key, {
   auth: { persistSession: false, autoRefreshToken: false },
 })
+
+type RecordInput = { appid: string; name: string; genres: string[]; tags: Record<string, number> }
+const endpoint = 'https://guildeline.com/api/catalog/import'
+
+// Exchange a short-lived GitHub identity for a narrow catalog operation.
+// No Supabase admin credential is needed in the repository or runner.
+async function sendBatch(games?: RecordInput[]) {
+  const url = process.env.ACTIONS_ID_TOKEN_REQUEST_URL
+  const auth = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN
+  if (!url || !auth) throw Error('GitHub OIDC is unavailable')
+  const requestUrl = new URL(url)
+  requestUrl.searchParams.set('audience', endpoint)
+  const response = await fetch(requestUrl, {
+    headers: { Authorization: 'Bearer ' + auth },
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000),
+  })
+  if (!response.ok) throw Error('GitHub OIDC request failed: ' + response.status)
+  const { value } = (await response.json()) as { value?: string }
+  if (!value) throw Error('Missing GitHub identity token')
+  const result = await fetch(endpoint, {
+    method: 'POST',
+    redirect: 'error',
+    signal: AbortSignal.timeout(30000),
+    headers: { Authorization: 'Bearer ' + value, 'Content-Type': 'application/json' },
+    body: JSON.stringify(games ? { games } : { check: true }),
+  })
+  if (result.status !== 204) throw Error('Catalog access failed: ' + result.status)
+}
 
 const DELAY_MS = 300 // SteamSpy rate limit
 const SKIP_IF_UPDATED_WITHIN_DAYS = 30
 
 function sleep(ms: number) {
-  return new Promise(resolve => setTimeout(resolve, ms))
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 interface SteamSpyListEntry {
@@ -81,7 +106,7 @@ async function collectAllAppIds(): Promise<SteamSpyListEntry[]> {
           await sleep(DELAY_MS * attempt * 3)
           continue
         }
-        const data = await res.json() as Record<string, SteamSpyListEntry>
+        const data = (await res.json()) as Record<string, SteamSpyListEntry>
         entries = Object.values(data)
         success = true
         break
@@ -113,7 +138,7 @@ async function fetchAppDetail(appid: number): Promise<SteamSpyDetail | null> {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Guildeline/1.0)' },
     })
     if (!res.ok) return null
-    const data = await res.json() as SteamSpyDetail
+    const data = (await res.json()) as SteamSpyDetail
     if (!data.name || data.name === 'error') return null
     return data
   } catch {
@@ -122,6 +147,16 @@ async function fetchAppDetail(appid: number): Promise<SteamSpyDetail | null> {
 }
 
 async function main() {
+  if (onActions) {
+    await sendBatch()
+    if (process.env.CHECK_ONLY !== 'false') {
+      const { error } = await supabase.from('games_cache').select('appid,updated_at').limit(1)
+      if (error) throw Error(error.message)
+      console.log('PASS GitHub workflow identity, private catalog endpoint and read-only cache access')
+      return
+    }
+  }
+  const pending: RecordInput[] = []
   console.log('Loading existing DB entries...')
   const existing = await loadExistingEntries()
   console.log(`Found ${existing.size} entries already in DB`)
@@ -148,7 +183,9 @@ async function main() {
       skipped++
       processed++
       if (processed % 1000 === 0) {
-        console.log(`  ${processed}/${allApps.length} — inserted: ${inserted} skipped: ${skipped} failed: ${failed}`)
+        console.log(
+          `  ${processed}/${allApps.length} — inserted: ${inserted} skipped: ${skipped} failed: ${failed}`,
+        )
       }
       continue
     }
@@ -160,36 +197,51 @@ async function main() {
       failed++
     } else {
       const genres = detail.genre
-        ? detail.genre.split(',').map(g => g.trim()).filter(Boolean)
+        ? detail.genre
+            .split(',')
+            .map((g) => g.trim())
+            .filter(Boolean)
         : []
 
-      const { error } = await supabase.from('games_cache').upsert({
-        appid: appidStr,
-        name: app.name,
-        genres,
-        tags: detail.tags,
-        updated_at: new Date().toISOString(),
-      })
-
-      if (error) {
-        console.error(`  [error] appid=${app.appid} "${app.name}": ${error.message}`)
-        failed++
+      const record = { appid: appidStr, name: app.name, genres, tags: detail.tags }
+      if (onActions) {
+        pending.push(record)
+        if (pending.length === 25) {
+          await sendBatch(pending)
+          inserted += pending.length
+          pending.length = 0
+        }
       } else {
-        inserted++
+        const { error } = await supabase.from('games_cache').upsert({
+          ...record,
+          updated_at: new Date().toISOString(),
+        })
+        if (error) {
+          console.error(`  [error] appid=${app.appid} "${app.name}": ${error.message}`)
+          failed++
+        } else {
+          inserted++
+        }
       }
     }
 
     processed++
 
     if (processed % 1000 === 0) {
-      console.log(`  ${processed}/${allApps.length} — inserted: ${inserted} skipped: ${skipped} failed: ${failed}`)
+      console.log(
+        `  ${processed}/${allApps.length} — inserted: ${inserted} skipped: ${skipped} failed: ${failed}`,
+      )
     }
   }
 
+  if (pending.length) {
+    await sendBatch(pending)
+    inserted += pending.length
+  }
   console.log(`\nDone. processed=${processed} inserted=${inserted} skipped=${skipped} failed=${failed}`)
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('Fatal:', err)
   process.exit(1)
 })

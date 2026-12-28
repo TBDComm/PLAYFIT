@@ -1,12 +1,19 @@
 name: Build Games DB
 
 on:
-  workflow_dispatch: # 수동 실행 전용
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: '인증과 조회만 검사 (데이터 변경 없음)'
+        required: true
+        type: boolean
+        default: true
 
 jobs:
   build:
     permissions:
       contents: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 350 # 5시간 50분 — GitHub Actions 최대 6시간
 
@@ -28,5 +35,6 @@ jobs:
       - name: Run build script
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          CHECK_ONLY: ${{ inputs.check_only }}
         run: node scripts/build-games-db.ts

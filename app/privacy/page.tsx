@@ -48,6 +48,7 @@ export default function PrivacyPage() {
         <li>
           <a href="https://haveibeenpwned.com/Passwords" rel="noreferrer">Have I Been Pwned</a> — 이메일 가입과 비밀번호 재설정 시
           브라우저에서 계산한 비밀번호 해시의 앞 5자리만 길드라인 서버를 거쳐 전송합니다.
+          서버가 검사 서비스에 연결할 수 없으면 브라우저가 직접 요청하며 이때 검사 서비스가 IP 주소를 볼 수 있습니다.
           브라우저에서 유출 기록을 대조하며, 이 검사 서비스에 비밀번호 원문, 전체 해시, 이메일 주소를 보내지 않습니다.
         </li>
         <li>Anthropic Claude API — 게임 추천 생성 (입력 데이터는 모델 학습에 사용되지 않습니다)</li>
