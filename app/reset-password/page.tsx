@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { newPasswordError } from '@/lib/password-safety'
 import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@supabase/ssr'
 import type { AuthChangeEvent } from '@supabase/supabase-js'
@@ -42,6 +43,12 @@ export default function ResetPasswordPage() {
     }
     setLoading(true)
     setError(null)
+    const passwordError = await newPasswordError(password)
+    if (passwordError) {
+      setLoading(false)
+      setError(passwordError)
+      return
+    }
     const { error } = await supabase.auth.updateUser({ password })
     setLoading(false)
     if (error) {

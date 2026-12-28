@@ -18,8 +18,8 @@ export async function PATCH(request: NextRequest, { params }: Props) {
     { cookies: { getAll: () => cookieStore.getAll(), setAll: () => {} } }
   )
 
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session) {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) {
     return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
   }
 
@@ -27,7 +27,7 @@ export async function PATCH(request: NextRequest, { params }: Props) {
   const name = typeof body.name === 'string' ? body.name.slice(0, 60) : ''
 
   try {
-    await updateSquadSessionName(token, session.user.id, name)
+    await updateSquadSessionName(token, user.id, name)
     return NextResponse.json({ ok: true })
   } catch {
     return NextResponse.json({ error: 'GENERAL_ERROR' }, { status: 500 })

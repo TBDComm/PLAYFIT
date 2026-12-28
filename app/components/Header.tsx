@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { newPasswordError } from '@/lib/password-safety'
 import { useAuth } from '@/app/context/AuthContext'
 import { trackEvent } from '@/lib/analytics'
 import styles from './Header.module.css'
@@ -298,6 +299,12 @@ export default function Header() {
     }
     setAuthLoading(true)
     setAuthError(null)
+    const passwordError = await newPasswordError(passwordInput)
+    if (passwordError) {
+      setAuthLoading(false)
+      setAuthError(passwordError)
+      return
+    }
     const { data, error } = await supabase.auth.signUp({
       email: emailInput.trim(),
       password: passwordInput,

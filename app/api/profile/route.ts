@@ -52,12 +52,12 @@ export async function PUT(req: Request) {
 
   const { error } = await serviceSupabase
     .from('user_profiles')
-    .update({
+    .upsert({
+      id: user.id,
       display_name: displayName || null,
       bio: bio || null,
       is_public: isPublic,
-    })
-    .eq('id', user.id)
+    }, { onConflict: 'id' })
 
   if (error) return Response.json({ error: 'DB error' }, { status: 500 })
   return Response.json({ ok: true })

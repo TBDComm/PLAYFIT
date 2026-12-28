@@ -45,6 +45,11 @@ export default function PrivacyPage() {
         <li>Google Analytics 4 — 서비스 이용 통계</li>
         <li>Google AdSense — 광고 서비스</li>
         <li>Supabase — 사용자 인증 및 데이터 저장 (EU 표준 계약 조항 준수)</li>
+        <li>
+          <a href="https://haveibeenpwned.com/Passwords" rel="noreferrer">Have I Been Pwned</a> — 이메일 가입과 비밀번호 재설정 시
+          브라우저에서 계산한 비밀번호 해시의 앞 5자리만 길드라인 서버를 거쳐 전송합니다.
+          브라우저에서 유출 기록을 대조하며, 이 검사 서비스에 비밀번호 원문, 전체 해시, 이메일 주소를 보내지 않습니다.
+        </li>
         <li>Anthropic Claude API — 게임 추천 생성 (입력 데이터는 모델 학습에 사용되지 않습니다)</li>
       </ul>
 

@@ -26,8 +26,8 @@ export async function POST(request: NextRequest) {
   )
 
   try {
-    const [{ data: { session } }, dbReady] = await Promise.all([
-      supabase.auth.getSession(),
+    const [{ data: { user } }, dbReady] = await Promise.all([
+      supabase.auth.getUser(),
       isDbReady(),
     ])
 
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'DB_NOT_READY' satisfies ErrorCode }, { status: 503 })
     }
 
-    const userId = session?.user?.id ?? null
+    const userId = user?.id ?? null
     const freeOnly = body.freeOnly === true
     const budget = !freeOnly && typeof body.budget === 'number' ? body.budget : undefined
 

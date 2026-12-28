@@ -61,13 +61,13 @@ export default async function SquadTokenPage({ params }: Props) {
     { cookies: { getAll: () => cookieStore.getAll(), setAll: () => {} } }
   )
 
-  const [session, { data: { session: authSession } }] = await Promise.all([
+  const [session, { data: { user: authUser } }] = await Promise.all([
     loadSquadSession(token),
-    supabase.auth.getSession(),
+    supabase.auth.getUser(),
   ])
   if (!session) notFound()
 
-  const isHost = !!authSession && authSession.user.id === session.host_user_id
+  const isHost = !!authUser && authUser.id === session.host_user_id
 
   const [nameMap, hostProfile] = await Promise.all([
     getPlayerSummaries(session.member_steam_ids),

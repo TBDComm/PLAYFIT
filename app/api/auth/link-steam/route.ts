@@ -25,11 +25,11 @@ export async function POST(request: NextRequest) {
   )
 
   // Start both independently — auth check and body parse have no dependency
-  const sessionPromise = supabase.auth.getSession()
+  const userPromise = supabase.auth.getUser()
   const bodyPromise = request.json() as Promise<{ steamUrl?: unknown }>
 
-  const { data: { session } } = await sessionPromise
-  if (!session) {
+  const { data: { user } } = await userPromise
+  if (!user) {
     return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
   }
 
@@ -71,14 +71,14 @@ export async function POST(request: NextRequest) {
   // 3. Check if steam_id already linked to a different user
   const { data: existing } = await existingProfilePromise
 
-  if (existing && existing.id !== session.user.id) {
+  if (existing && existing.id !== user.id) {
     return NextResponse.json({ error: 'STEAM_ALREADY_LINKED' }, { status: 409 })
   }
 
   // 4. Link steam_id to current user (upsert — email/Google users have no row yet)
   const { error: updateProfileError } = await supabaseAdmin
     .from('user_profiles')
-    .upsert({ id: session.user.id, steam_id: steamId }, { onConflict: 'id' })
+    .upsert({ id: user.id, steam_id: steamId }, { onConflict: 'id' })
 
   if (updateProfileError) {
     return NextResponse.json({ error: 'GENERAL_ERROR' }, { status: 500 })
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
     const { data: existingWeights } = await supabaseAdmin
       .from('user_tag_weights')
       .select('tag, weight')
-      .eq('user_id', session.user.id)
+      .eq('user_id', user.id)
       .in('tag', anonTags)
 
     const existingMap = new Map(
@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
       const merged = existing !== undefined
         ? Math.min(3.0, Math.max(0.1, (weight + existing) / 2))
         : weight
-      return { user_id: session.user.id, tag, weight: merged, updated_at: new Date().toISOString() }
+      return { user_id: user.id, tag, weight: merged, updated_at: new Date().toISOString() }
     })
 
     await Promise.all([

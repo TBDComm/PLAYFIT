@@ -63,14 +63,14 @@ export async function POST(request: NextRequest) {
     const budget = !freeOnly && typeof body.budget === 'number' ? body.budget : null
 
     // 2. 호스트 세션 + DB 준비 병렬 체크
-    const [{ data: { session } }, dbReady] = await Promise.all([
-      supabase.auth.getSession(),
+    const [{ data: { user } }, dbReady] = await Promise.all([
+      supabase.auth.getUser(),
       isDbReady(),
     ])
     if (!dbReady) {
       return NextResponse.json({ error: 'DB_NOT_READY' satisfies ErrorCode }, { status: 503 })
     }
-    const hostUserId = session?.user?.id ?? null
+    const hostUserId = user?.id ?? null
 
     // 3. URL → steamId 변환 (병렬 가능 — API rate limit 낮음)
     const steamIdResults = await Promise.all(memberUrls.map(resolveSteamId))

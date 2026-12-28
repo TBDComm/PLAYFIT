@@ -30,8 +30,8 @@ async function getUserId(request: NextRequest): Promise<string | null> {
       },
     }
   )
-  const { data: { session } } = await supabaseAuth.auth.getSession()
-  return session?.user?.id ?? null
+  const { data: { user } } = await supabaseAuth.auth.getUser()
+  return user?.id ?? null
 }
 
 export async function POST(request: NextRequest) {

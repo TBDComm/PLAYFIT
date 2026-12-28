@@ -2,20 +2,23 @@
 // Phase 1: Collect appids from SteamSpy pages
 // Phase 2: Fetch individual appdetails (with tags) per game
 //
-// Run:    npx tsx --env-file=.env.local scripts/build-games-db.ts
+// Run:    node --env-file=.env.local scripts/build-games-db.ts
 // Resume: safe to re-run — skips entries updated within 30 days
 
 import { createClient } from '@supabase/supabase-js'
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-  console.error('Missing env vars: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY')
+if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+  console.error('Missing env vars: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY')
   process.exit(1)
 }
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+// Only run this importer in a trusted server environment. Public users have read-only access.
+const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false },
+})
 
 const DELAY_MS = 300 // SteamSpy rate limit
 const SKIP_IF_UPDATED_WITHIN_DAYS = 30
