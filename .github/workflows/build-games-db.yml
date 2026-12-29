@@ -1,40 +1,42 @@
 name: Build Games DB
 
 on:
+  schedule:
+    # 04:17 Asia/Seoul. GitHub may delay scheduled runs.
+    - cron: '17 19 * * *'
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build-games-db.yml
+      - scripts/sync-steam.mjs
   workflow_dispatch:
     inputs:
       check_only:
-        description: '인증과 조회만 검사 (데이터 변경 없음)'
+        description: '검사만 실행 (선택을 해제하면 변경 게임과 전체 순환 목록 갱신)'
         required: true
         type: boolean
         default: true
 
+concurrency:
+  group: guildeline-catalog
+  cancel-in-progress: false
+
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
       id-token: write
     runs-on: ubuntu-latest
-    timeout-minutes: 350 # 5시간 50분 — GitHub Actions 최대 6시간
-
+    timeout-minutes: 35
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Run build script
+      - name: Sync changed and rotating Steam batches
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           CHECK_ONLY: ${{ inputs.check_only }}
-        run: node scripts/build-games-db.ts
+        run: node scripts/sync-steam.mjs
