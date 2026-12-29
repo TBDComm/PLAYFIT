@@ -26,13 +26,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { token } = await params
   const session = await loadSquadSession(token)
   if (!session) {
-    return { title: 'Squad를 찾을 수 없어요 — Guildeline' }
+    return { robots:{index:false},title: 'Squad를 찾을 수 없어요 — Guildeline' }
   }
   const title = session.session_name
     ? `${session.session_name} — Guildeline`
     : `스쿼드 평균 ${session.avg_match_score}% 일치 — Guildeline`
   return {
-    title,
+    title, robots:{index:false,follow:false},alternates:{canonical:null},
     description: `${session.member_count}명의 취향 분석 결과. 공통 태그: ${session.top_shared_tags.slice(0, 3).join(', ')}`,
   }
 }
@@ -175,6 +175,7 @@ export default async function SquadTokenPage({ params }: Props) {
       </section>
 
       {/* 그룹 추천 카드 목록 */}
+      {session.result_cards.length>0 && <Link className={styles.ctaLink} href={'/tonight?players='+session.member_count+'&games='+session.result_cards.slice(0,8).map(g=>g.appid).join(',')+'#shortlist'}>추천 게임으로 뽑기 · 친구 투표 →</Link>}
       <ul className={resultStyles.resultsContainer}>
         {cards.map((card, index) => (
           <li
@@ -187,6 +188,7 @@ export default async function SquadTokenPage({ params }: Props) {
             </div>
             <div className={resultStyles.cardBody}>
               <h2 className={resultStyles.cardName}>{card.name}</h2>
+              {card.match_score!=null && <strong style={{color:'var(--accent)'}}>스쿼드 적합도 {card.match_score}점</strong>}
               <hr className={resultStyles.cardDivider} />
               <div className={resultStyles.meta}>
                 {card.is_free ? (
@@ -227,7 +229,7 @@ export default async function SquadTokenPage({ params }: Props) {
         ))}
       </ul>
 
-      {/* analysisReason — Claude 그룹 취향 요약 */}
+      {/* analysisReason — 그룹 취향 요약 */}
       {session.analysis_reason && (
         <section className={styles.analysisReasonSection}>
           <h2 className={styles.analysisReasonHeading}>그룹 취향 요약</h2>

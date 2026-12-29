@@ -17,9 +17,10 @@ async function getTopGameAppids(): Promise<string[]> {
   const { data } = await supabase
     .from('games_cache')
     .select('appid, tags')
+    .order('appid')
     .not('tags', 'is', null)
     .neq('tags', '{}')
-    .limit(5000)
+    .limit(1000)
 
   if (!data) return []
 
@@ -51,11 +52,10 @@ async function getGenreSlugs(): Promise<string[]> {
     }
   }
 
-  return Array.from(genreSet).map(toSlug).filter(Boolean)
+  return [...new Set(Array.from(genreSet).map(toSlug).filter(Boolean))]
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date()
 
   const blogRoutes: MetadataRoute.Sitemap = allPosts.map(post => ({
     url: `${baseUrl}/blog/${post.slug}`,
@@ -65,14 +65,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }))
 
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${baseUrl}/`, lastModified: now, changeFrequency: 'weekly', priority: 1.0 },
+    { url: `${baseUrl}/`, changeFrequency: 'weekly', priority: 1.0 },
+    { url: `${baseUrl}/tonight`, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${baseUrl}/community`, changeFrequency: 'daily', priority: 0.9 },
     { url: `${baseUrl}/squad`, changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${baseUrl}/genre`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${baseUrl}/blog`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${baseUrl}/about`, lastModified: now, changeFrequency: 'yearly', priority: 0.4 },
-    { url: `${baseUrl}/privacy`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
-    { url: `${baseUrl}/terms`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${baseUrl}/genre`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${baseUrl}/blog`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${baseUrl}/about`, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${baseUrl}/privacy`, changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${baseUrl}/terms`, changeFrequency: 'yearly', priority: 0.3 },
     ...blogRoutes,
   ]
 
@@ -82,14 +83,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ])
   const gameRoutes: MetadataRoute.Sitemap = gameAppids.map(appid => ({
     url: `${baseUrl}/games/${appid}`,
-    lastModified: now,
     changeFrequency: 'weekly' as const,
     priority: 0.7,
   }))
 
   const genreRoutes: MetadataRoute.Sitemap = genreSlugs.map(slug => ({
     url: `${baseUrl}/genre/${slug}`,
-    lastModified: now,
     changeFrequency: 'weekly' as const,
     priority: 0.8,
   }))

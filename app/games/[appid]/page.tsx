@@ -1,3 +1,5 @@
+import { notFound } from 'next/navigation'
+import {isAppId} from '@/lib/community'
 import { cache } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import Link from 'next/link'
@@ -63,11 +65,13 @@ interface SimilarGame {
 
 const getGame = cache(async (appid: string): Promise<GameRow | null> => {
   const supabase = createSupabase()
-  const { data } = await supabase
+  if(!isAppId(appid))return null
+  const { data,error } = await supabase
     .from('games_cache')
     .select('appid, name, tags, genres')
     .eq('appid', appid)
-    .single()
+    .maybeSingle()
+  if(error)throw new Error('Game lookup unavailable')
   return data as GameRow | null
 })
 
@@ -132,17 +136,7 @@ export default async function GamePage({
   const { appid } = await params
   const game = await getGame(appid)
 
-  // 404 fallback
-  if (!game) {
-    return (
-      <main id="main-content" className={styles.page}>
-        <div className={styles.inner}>
-          <p className={styles.notFound}>게임을 찾을 수 없습니다.</p>
-          <Link href="/" className={styles.ctaLink}>← 홈으로</Link>
-        </div>
-      </main>
-    )
-  }
+  if (!game) notFound()
 
   const hasTags = game.tags && Object.keys(game.tags).length > 0
 

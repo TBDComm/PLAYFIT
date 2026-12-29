@@ -14,7 +14,7 @@ export default function CommunityPage() {
     <main className={hub.home} id="main-content">
       <HubNav community />
       <div className={hub.shell}>
-        <Suspense fallback={<p>커뮤니티를 불러오고 있어요…</p>}>
+        <Suspense fallback={<section style={{padding:'42px 0'}}><h1>스팀 멀티게임 파티 라운지</h1><p>게임 이름으로 모집 중인 방을 찾고, 인원과 플레이 스타일에 맞는 방을 만드세요. 게임별 후기에서 함께한 인원과 별점, 댓글도 볼 수 있어요.</p></section>}>
           <Community />
         </Suspense>
       </div>

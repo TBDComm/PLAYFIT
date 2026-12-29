@@ -369,3 +369,8 @@
 .common > a { display:flex; gap:12px; justify-content:space-between; padding:12px 2px; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
 .common > a span { font-size:.84rem; color:var(--accent); white-space:nowrap; }
 .common input { accent-color:var(--accent); }
+
+.roster {display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:.86rem;color:#bbc1cd}
+.roster button,.shortcut {font:inherit;background:none;border:0;cursor:pointer;color:var(--accent);padding:6px 0}
+.roster button:disabled{opacity:.5;cursor:default}
+.header .shortcut{display:block;margin-top:12px;font-size:.92rem}

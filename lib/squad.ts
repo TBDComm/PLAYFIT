@@ -1,7 +1,7 @@
 // Squad MVP 전용 pure functions — 네트워크 호출 없음
 // buildTagProfile 공식: voteCount × √playtime_hours (기존 /api/generate-recommendation 인라인 로직과 동일)
 
-import type { TagProfile, SquadMember, SquadAnalysis, PlayHistory } from '@/types'
+import type { TagProfile, SquadMember, SquadAnalysis, PlayHistory, ScoredCandidate, GameDetails } from '@/types'
 
 /**
  * 한 멤버의 플레이 기록과 게임 태그 맵으로 TagProfile 생성
@@ -135,4 +135,22 @@ export function analyzeSquad(members: SquadMember[]): SquadAnalysis {
   const allExcludedAppIds = [...new Set(members.flatMap(m => m.ownedAppIds))]
 
   return { mergedProfile, matchScores, avgMatchScore, topSharedTags, conflictTags, allExcludedAppIds }
+}
+
+export function rankSquad(candidates:ScoredCandidate[],members:SquadMember[],merged:TagProfile){
+  return candidates.map(game=>{
+    const scores=members.map(member=>calcMatchScore(member.tagProfile,game.tags))
+    const avg=scores.reduce((a,b)=>a+b,0)/members.length
+    // Reward an even fit so a strong match for one player can't dominate.
+    const fit=Math.round(0.65*avg+0.25*Math.min(...scores)+0.1*calcMatchScore(merged,game.tags))
+    const tags=Object.keys(game.tags).filter(t=>merged[t]>0)
+      .sort((a,b)=>merged[b]*game.tags[b]-merged[a]*game.tags[a]).slice(0,5)
+    return {appid:Number(game.appid),name:game.name,fit,scores,tags}
+  }).sort((a,b)=>b.fit-a.fit)
+}
+
+export function affordable(price:GameDetails|undefined,free:boolean,budget:number|null){
+  if(price?.is_free)return true
+  if(free)return false
+  return budget===null|| (!!price?.price_krw && price.price_krw<=budget)
 }

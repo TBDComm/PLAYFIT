@@ -139,3 +139,13 @@
   .bar .logo { min-height:60px; }
 }
 @media(max-width:380px){ .caption a:last-child { display:none; } }
+
+@media(max-width:640px){
+.actions{gap:6px}
+.actions a{font-size:clamp(.74rem,3.35vw,.9rem);gap:3px}
+.actions a svg{width:16px}
+.actions a{white-space:nowrap;padding:0 2px;min-height:44px}
+.actions a:first-child,.actions a:nth-child(2){flex:1.2}
+}
+@media(max-width:400px){.actions a svg{display:none}.actions a{font-size:clamp(.75rem,3.65vw,.9rem)}}
+@media(min-width:961px) and (max-width:1220px){.bar nav{gap:16px;font-size:.9rem}}

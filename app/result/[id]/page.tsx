@@ -53,7 +53,7 @@ const getRecommendation = cache(async (id: string) => {
 export async function generateMetadata({ params }: ResultPageProps): Promise<Metadata> {
   const { id } = await params
   const rec = await getRecommendation(id)
-  if (!rec) return { title: '추천 결과 없음 — Guildeline' }
+  if (!rec) return { robots:{index:false},title: '추천 결과 없음 — Guildeline' }
 
   const tags: string[] = Array.isArray(rec.tags) ? (rec.tags as string[]) : []
   const cards: RecommendationCard[] = Array.isArray(rec.cards) ? (rec.cards as RecommendationCard[]) : []
@@ -61,6 +61,7 @@ export async function generateMetadata({ params }: ResultPageProps): Promise<Met
   const descTags = tags.slice(0, 3).join(', ')
 
   return {
+    robots:{index:false,follow:false},alternates:{canonical:null},
     title: `${tagStr} 취향 게임 추천 ${cards.length}선 — Guildeline`,
     description: `${descTags} 태그 기반으로 추천된 게임 목록입니다.`,
   }

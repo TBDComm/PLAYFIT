@@ -1,3 +1,4 @@
+import {notFound} from 'next/navigation'
 import PublisherScript from '@/app/components/PublisherScript'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -30,11 +31,14 @@ export async function generateMetadata({
   return {
     title: `${meta.title} | Guildeline`,
     description: meta.description,
+    twitter:{card:'summary_large_image',title:meta.title,description:meta.description,images:['/hub-art/camp.png']},
     alternates: { canonical: `/blog/${slug}` },
     openGraph: {
       title: meta.title,
       description: meta.description,
       type: 'article',
+      url: '/blog/'+slug,
+      images:['/hub-art/camp.png'],
       publishedTime: meta.publishedAt,
     },
   }
@@ -57,16 +61,7 @@ export default async function BlogPostPage({
   const { slug } = await params
   const entry = getPost(slug)
 
-  if (!entry) {
-    return (
-      <main className={styles.page}>
-        <div className={styles.inner}>
-          <p className={styles.notFound}>포스트를 찾을 수 없습니다.</p>
-          <Link href="/blog" className={styles.backLink}>← 블로그 목록으로</Link>
-        </div>
-      </main>
-    )
-  }
+  if (!entry) notFound()
 
   const { meta, Content } = entry
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://guildeline.com'
@@ -82,7 +77,7 @@ export default async function BlogPostPage({
         description: meta.description,
         datePublished: meta.publishedAt,
         dateModified,
-        author: { '@type': 'Person', name: 'Guildeline 에디터' },
+        author: { '@type': 'Organization', name: 'Guildeline', url: `${baseUrl}/about` },
         image: { '@type': 'ImageObject', url: `${baseUrl}/opengraph-image` },
         publisher: { '@type': 'Organization', name: 'Guildeline', url: baseUrl },
         url: `${baseUrl}/blog/${slug}`,

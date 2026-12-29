@@ -1,3 +1,6 @@
+import {meta as duo,default as Duo} from '@/content/articles/two-player-puzzles'
+import {meta as four,default as Four} from '@/content/articles/four-player-coop'
+import {meta as party,default as Party} from '@/content/articles/free-party-games'
 import { meta as squadMeta, default as SquadPlaybook } from '@/content/articles/squad-playbook'
 import type { ComponentType } from 'react'
 
@@ -65,6 +68,9 @@ function fromArticle(
 }
 
 const registry: PostEntry[] = [
+  fromArticle(four,Four),
+  fromArticle(duo,Duo),
+  fromArticle(party,Party),
   fromArticle(squadMeta, SquadPlaybook),
   { meta: meta1, Content: Content1 },
   { meta: meta2, Content: Content2 },

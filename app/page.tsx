@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import JsonLd from './components/JsonLd'
-import { ArrowUpRight, UsersRound, MessagesSquare, BookOpen } from 'lucide-react'
+import { Dices, ArrowUpRight, UsersRound, MessagesSquare, BookOpen } from 'lucide-react'
 import HubNav from './components/HubNav'
 import SteamShelf from './components/SteamShelf'
 import RecommendationForm from './components/RecommendationForm'
@@ -18,7 +18,7 @@ const homeJsonLd = {
     { '@type': 'WebSite', '@id': `${BASE_URL}/#website`, url: BASE_URL, name: 'Guildeline' },
     {
       '@type': 'WebApplication', '@id': `${BASE_URL}/#app`,
-      name: 'Guildeline', description: '스팀 플레이 기록과 예산을 기반으로 내 취향에 맞는 게임을 추천해 드립니다.',
+      name: 'Guildeline', description: '인원과 시간에 맞는 스팀 멀티게임을 고르고 공통 보유 게임 비교, 파티 모집과 친구 투표를 이용해 보세요.',
       url: BASE_URL, applicationCategory: 'GameApplication', operatingSystem: 'Web',
     },
     { '@type': 'Organization', '@id': `${BASE_URL}/#org`, name: 'Guildeline', url: BASE_URL },
@@ -37,9 +37,10 @@ export default function Home() {
           <div>
             <span className={styles.kicker}><UsersRound size={19}/> MULTIPLAYER HUB</span>
             <h1>오늘, <em>같이 한 판</em> 어때요?</h1>
-            <p>친구들과 함께 가진 게임을 찾고, 플레이 기록으로 취향을 비교해 보세요.</p>
+            <p>인원과 시간에 맞는 게임을 골라 친구들과 투표해 보세요.</p>
             <div className={styles.actions}>
-              <Link href="/squad"><UsersRound size={20}/>스쿼드 분석</Link>
+              <Link href="/tonight"><Dices size={20}/>오늘 뭐 하지?</Link>
+              <Link href="/squad"><UsersRound size={20}/>공통 게임 찾기</Link>
               <Link href="/community"><MessagesSquare size={19}/>파티 찾기</Link>
             </div>
           </div>
@@ -65,9 +66,9 @@ export default function Home() {
             <Link href="/blog/squad-playbook"><small>01 · 스쿼드</small>
               <h3>네 명 중 한 명만 게임이 없다면?</h3>
               <p>공통 보유 목록에는 보이지 않는 후보까지 비교해, 누구도 무리해서 구매하지 않는 방법을 알아봅니다.</p></Link>
-            <Link href="/blog/coop-games"><small>02 · 협동</small>
-              <h3>친구와 어떤 방식으로 협동할까?</h3>
-              <p>동시에 움직여야 하는 퍼즐부터 각자 역할을 나눠 맡는 생존 게임까지, 우리 팀에 맞는 방식을 찾아보세요.</p></Link>
+            <Link href="/blog/four-player-coop"><small>02 · 협동</small>
+              <h3>4인 협동 게임, 한 시간에 어디까지 할까?</h3>
+              <p>퍼즐 한 구간, 광산 임무 한 번, 농장의 하루 중 네 명이 함께 마무리할 수 있는 목표를 골라 보세요.</p></Link>
             <Link href="/blog/steam-sale-guide"><small>03 · 예산</small>
               <h3>할인할 때 사 두는 게 좋을까?</h3>
               <p>찜 목록과 가격 기록을 활용해 지금 필요한 게임과 다음 세일까지 기다려도 될 게임을 구분합니다.</p></Link>

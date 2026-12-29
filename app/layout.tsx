@@ -26,8 +26,8 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   other: adClientId ? { 'google-adsense-account': adClientId } : undefined,
   metadataBase: new URL(baseUrl),
-  title: '스팀 게임 탐색과 스쿼드 취향 분석 | Guildeline',
-  description: 'Steam 상점 게임을 검색하고 친구들과 공통으로 보유한 게임을 찾아보세요. 플레이 기록과 예산에 맞는 개인 추천과 2~4명 스쿼드 분석을 제공합니다.',
+  title: '스팀 멀티게임 추천 · 공통 게임 찾기와 파티 모집 | Guildeline',
+  description: '스팀 멀티게임을 인원과 시간별로 고르고 친구들과 투표하세요. 2~4명의 공통 보유 게임과 취향을 비교하고 게임별 파티, 평점과 후기를 확인해 보세요.',
   icons: {
     icon: '/guildeline-logo.png',
     apple: '/guildeline-logo.png',
@@ -36,8 +36,8 @@ export const metadata: Metadata = {
     canonical: '/',
   },
   openGraph: {
-    title: '스팀 게임 탐색과 스쿼드 취향 분석 | Guildeline',
-    description: 'Steam 상점 게임을 검색하고 친구들과 공통으로 보유한 게임을 찾아보세요. 플레이 기록과 예산에 맞는 개인 추천과 2~4명 스쿼드 분석을 제공합니다.',
+    title: '스팀 멀티게임 추천 · 공통 게임 찾기와 파티 모집 | Guildeline',
+    description: '스팀 멀티게임을 인원과 시간별로 고르고 친구들과 투표하세요. 2~4명의 공통 보유 게임과 취향을 비교하고 게임별 파티, 평점과 후기를 확인해 보세요.',
     url: '/',
     siteName: 'Guildeline',
     type: 'website',
@@ -45,8 +45,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: '스팀 게임 탐색과 스쿼드 취향 분석 | Guildeline',
-    description: 'Steam 상점 게임을 검색하고 친구들과 공통으로 보유한 게임을 찾아보세요. 플레이 기록과 예산에 맞는 개인 추천과 2~4명 스쿼드 분석을 제공합니다.',
+    title: '스팀 멀티게임 추천 · 공통 게임 찾기와 파티 모집 | Guildeline',
+    description: '스팀 멀티게임을 인원과 시간별로 고르고 친구들과 투표하세요. 2~4명의 공통 보유 게임과 취향을 비교하고 게임별 파티, 평점과 후기를 확인해 보세요.',
     images: ['/opengraph-image'],
   },
 }
