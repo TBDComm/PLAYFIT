@@ -8,10 +8,11 @@ import styles from './page.module.css'
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://guildeline.com'
 
 export const metadata: Metadata = {
-  title: 'Steam 게임 추천 블로그 | Guildeline',
+  title: '스팀 게임 가이드 · 인원별 협동과 멀티게임 추천 | Guildeline',
   description:
     '스팀 게임 추천, 취향 분석, 장르 가이드 — Guildeline 블로그에서 게임 선택에 도움이 되는 글을 읽어보세요.',
   alternates: { canonical: '/blog' },
+  openGraph:{title:'스팀 게임 가이드 | Guildeline',description:'같이 플레이할 인원과 시간에 따라 게임을 고르는 방법을 소개합니다.',url:'/blog',images:['/hub-art/camp.png']},
 }
 
 function formatDate(iso: string): string {
