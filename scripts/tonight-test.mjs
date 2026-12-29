@@ -1,7 +1,7 @@
 // Run on Node 24 with node scripts/tonight-test.mjs
 import assert from 'node:assert/strict'
 import { affordable, rankSquad, analyzeSquad } from '../lib/squad.ts'
-import { describe, playerRange, ranked, parseSearch, storeParams } from '../lib/party-finder.ts'
+import { playerRange, indexGame, card } from '../lib/party-finder.ts'
 import { gameTags } from '../lib/steam-browse.ts'
 import { picks, multiTag, supportsGroup } from '../lib/tonight.ts'
 import { almostShared, sharedLibrary } from '../lib/shared-library.ts'
@@ -15,25 +15,37 @@ const outside = {
   description: 'Online for two to six players.',
   free: true,
 }
-const title = describe(outside, '협동', true)
-assert.equal(title.id, outside.id)
 assert.deepEqual(playerRange('Co-op for 1–4 players.'), [2, 4])
 assert.deepEqual(playerRange('Online for up to eight players.'), [2, 8])
 assert.equal(playerRange('Two teams and 4 maps'), undefined)
-assert.equal(describe(outside, '대결', true), null)
-assert.equal(describe({ ...outside, free: false }, '협동', true), null)
-assert.equal(describe({ ...outside, categories: [2] }, '', false), null)
-assert.deepEqual(ranked([title], 6, 30, true), [title])
-assert.equal(ranked([title], 7, 30, true).length, 0)
-const unknown = describe({ ...outside, description: 'co-op' }, '', false)
-assert.equal(ranked([unknown], 4, 60, true).length, 0)
-assert.equal(ranked([unknown], 4, 60, false).length, 1)
-assert.equal(storeParams(408, '협동', true, '').get('start'), '40700')
-assert.equal(storeParams(1, '대결', true, '').get('maxprice'), 'free')
+const steamItem = {
+  id: outside.id,
+  name: outside.title,
+  categories: { supported_player_categoryids: outside.categories },
+  is_free: true,
+  tagids: [7178, 1654],
+  basic_info: { short_description: outside.description },
+}
+const indexed = indexGame(steamItem, '다른 게임')
+assert.equal(indexed.alias, outside.title)
+assert.equal(indexed.minutes, 30)
+assert.equal(indexed.minimum, 2)
+assert.equal(indexed.maximum, 6)
+assert.equal(indexed.relax, true)
+assert.equal(indexed.coop, true)
+assert.equal(indexed.pvp, false)
+assert.equal(indexed.free, true)
+assert.equal(card(indexed).title, '다른 게임')
+assert.deepEqual(card(indexed).range, [2, 6])
+assert.equal(indexGame({ ...steamItem, release: { is_coming_soon: true } }, ''), null)
 assert.equal(
-  parseSearch('<a data-ds-itemkey="App_123"><span class="title">A &amp; B</span></a>').get(123),
-  'A & B',
+  indexGame({ ...steamItem, categories: { supported_player_categoryids: [2] }, tagids: [3859] }, ''),
+  null,
 )
+assert.equal(indexGame({ ...steamItem, basic_info: {} }, '').minimum, null)
+assert.deepEqual(playerRange('Invite up to three friends'), [2, 4])
+assert.deepEqual(playerRange('A two-player adventure.'), [2, 2])
+assert.deepEqual(playerRange('2 to 8 people online'), [2, 8])
 assert.equal(gameTags({ tags: [{ tagid: 1, weight: 70 }] }, new Map([[1, 'Action']])).Action, 70)
 assert(!supportsGroup(620, 4))
 assert(multiTag({ 'Online Co-Op': 3 }))

@@ -12,19 +12,17 @@ import {
   Settings2,
   Shuffle,
   Search,
-  ChevronLeft,
-  ChevronRight,
   RotateCcw,
 } from 'lucide-react'
 import { GamePicker, Cover } from '../community/GamePicker'
 import { type Game, isAppId } from '@/lib/community'
 import { steamUrl } from '@/lib/tonight'
-import { type Batch, ranked, moods, size } from '@/lib/party-finder'
+import { type Batch, moods } from '@/lib/party-finder'
 import s from './night.module.css'
 
 export default function Picker() {
-  const [players, count] = useState(4)
-  const [minutes, duration] = useState(60)
+  const [players, count] = useState(0)
+  const [minutes, duration] = useState(120)
   const [mood, change] = useState('')
   const [free, toggle] = useState(false)
   const [custom, setCustom] = useState<Game[] | null>(null)
@@ -63,14 +61,19 @@ export default function Picker() {
     return () => cancel.abort()
   }, [])
   useEffect(() => () => clearInterval(timer.current), [])
-  const [strict, setStrict] = useState(false)
+  const [strict, setStrict] = useState(true)
   const [term, type] = useState('')
   const [query, search] = useState('')
-  const [page, go] = useState(1)
-  const [limit, extend] = useState(8)
   const [retry, refresh] = useState(0)
   const [state, receive] = useState<{ key: string; batch?: Batch; error?: string }>()
-  const key = new URLSearchParams({ page: String(page), mood, free: free ? '1' : '0', q: query }).toString()
+  const key = new URLSearchParams({
+    players: String(players),
+    minutes: String(minutes),
+    strict: strict ? '1' : '0',
+    mood,
+    free: free ? '1' : '0',
+    q: query,
+  }).toString()
   const current = state?.key === key ? state : null
   const batch = current?.batch
   const loading = !current
@@ -80,7 +83,7 @@ export default function Picker() {
       try {
         const res = await fetch('/api/tonight?' + key, {
           signal: abort.signal,
-          cache: retry ? 'reload' : 'default',
+          cache: 'no-store',
         })
         const body = await res.json()
         if (!abort.signal.aborted) receive(res.ok ? { key, batch: body } : { key, error: body.error })
@@ -93,34 +96,20 @@ export default function Picker() {
       abort.abort()
     }
   }, [key, retry])
-  const games = ranked(batch?.games ?? [], players, minutes, strict)
-  // Keep a title search useful even when approximate genre matches outnumber exact names.
-  if (query) {
-    const match = (name: string) => (name.toLowerCase().includes(query.toLowerCase()) ? 1 : 0)
-    games.sort((a, b) => match(b.title) - match(a.title))
-  }
-  const pages = Math.max(1, Math.ceil((batch?.total ?? 0) / size))
-  const hasCount = games.filter((g) => g.range).length
-  const withRange = games.filter((g) => g.range)
-  const list = custom ?? (withRange.length >= 2 && !query ? withRange : games).slice(0, 3)
+  const games = batch?.games ?? []
+  const list = custom ?? games.slice(0, 3)
   const reset = () => {
     clearInterval(timer.current)
     roll(false)
     choose(undefined)
     say('')
   }
-  const filterReset = () => {
-    go(1)
-    extend(8)
+  function retryNow(scroll = false) {
     reset()
-  }
-  function turn(next: number, scroll = false) {
-    go(next)
-    extend(8)
-    reset()
-    if (scroll) document.getElementById('matches')?.scrollIntoView({ block: 'start' })
-  }
-  function retryNow() {
+    if (scroll)
+      document
+        .getElementById(window.matchMedia('(max-width:780px)').matches ? 'recommendations' : 'matches')
+        ?.scrollIntoView({ block: 'start' })
     receive(undefined)
     refresh((n) => n + 1)
   }
@@ -185,16 +174,16 @@ export default function Picker() {
         <div className={s.controls}>
           <div>
             <b>인원</b>
-            {[2, 3, 4, 5, 6, 7, 8].map((n) => (
+            {[0, 2, 3, 4, 5, 6, 7, 8].map((n) => (
               <button
                 key={n}
                 aria-pressed={n === players}
                 onClick={() => {
                   count(n)
-                  filterReset()
+                  reset()
                 }}
               >
-                {n}명
+                {n ? n + '명' : '전체'}
               </button>
             ))}
           </div>
@@ -206,10 +195,10 @@ export default function Picker() {
                 aria-pressed={minutes === n}
                 onClick={() => {
                   duration(n)
-                  filterReset()
+                  reset()
                 }}
               >
-                {n === 30 ? '30분' : n === 60 ? '1시간' : '2시간 이상'}
+                {n === 30 ? '30분 이내' : n === 60 ? '1시간 이내' : '제한 없음'}
               </button>
             ))}
           </div>
@@ -221,7 +210,7 @@ export default function Picker() {
                 aria-pressed={mood === m}
                 onClick={() => {
                   change(m)
-                  filterReset()
+                  reset()
                 }}
               >
                 {m || '전체'}
@@ -233,7 +222,7 @@ export default function Picker() {
                 checked={free}
                 onChange={(e) => {
                   toggle(e.target.checked)
-                  filterReset()
+                  reset()
                 }}
               />
               무료만
@@ -244,7 +233,7 @@ export default function Picker() {
               onSubmit={(e) => {
                 e.preventDefault()
                 search(term.trim())
-                filterReset()
+                reset()
               }}
               role="search"
             >
@@ -256,77 +245,68 @@ export default function Picker() {
                   type(e.target.value)
                   if (!e.target.value) {
                     search('')
-                    filterReset()
+                    reset()
                   }
                 }}
-                placeholder="멀티게임 결과에서 제목 검색"
+                placeholder="게임 제목 또는 AppID 검색"
                 aria-label="멀티게임 제목"
                 maxLength={80}
               />
               <button type="submit">검색</button>
             </form>
-            <label>
-              <input
-                type="checkbox"
-                checked={strict}
-                onChange={(e) => {
-                  setStrict(e.target.checked)
-                  extend(8)
-                  reset()
-                }}
-              />
-              인원 정보 있는 게임만
-            </label>
+            {players > 0 && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={!strict}
+                  onChange={(e) => {
+                    setStrict(!e.target.checked)
+                    reset()
+                  }}
+                />
+                인원 미확인 게임도 포함
+              </label>
+            )}
           </div>
         </div>
         <div className={s.row} id="matches">
-          <h2>{players}명 모임 추천</h2>
+          <h2>{players ? players + '명 모임 추천' : '오늘의 랜덤 추천'}</h2>
           <a className={s.jump} href="#shortlist">
             후보 {list.length}개 · 뽑기 / 투표 ↑
           </a>
         </div>
-        <div className={s.scope} aria-live="polite">
+        <div className={s.scope} id="recommendations" aria-live="polite">
           {loading ? (
-            <p role="status">Steam에서 멀티게임을 찾고 있어요…</p>
+            <p role="status">조건에 맞는 게임 전체에서 뽑고 있어요…</p>
           ) : batch ? (
             <>
               <div>
                 <span>
-                  {batch.fallback ? '저장된 태그' : 'Steam 한국 상점'}
-                  {query ? ' · ' + query : ''} <b>{batch.total.toLocaleString('ko-KR')}개</b>
+                  {batch.catalog.toLocaleString('ko-KR')}개 중 <b>{batch.total.toLocaleString('ko-KR')}개</b>{' '}
+                  일치
                 </span>
-                {pages > 1 && (
-                  <button
-                    onClick={() =>
-                      turn(1 + ((page - 1 + 1 + Math.floor(Math.random() * (pages - 1))) % pages))
-                    }
-                  >
+                {batch.total > 1 && (
+                  <button onClick={() => retryNow()}>
                     <Shuffle size={16} />
-                    다른 게임 추천
+                    다시 추천받기
                   </button>
                 )}
               </div>
-              {batch.fallback && (
+              {batch.total > 0 && (
                 <p>
-                  Steam 연결이 원활하지 않아 저장된 태그를 사용합니다. 최신 가격과 지원 인원은 상점에서
-                  확인하세요. <button onClick={retryNow}>다시 연결</button>
+                  {batch.total > games.length
+                    ? '조건에 맞는 전체 목록에서 ' + games.length + '개를 무작위로 뽑았어요.'
+                    : '조건에 맞는 게임을 모두 표시했어요.'}{' '}
+                  {players > 0 && strict ? '인원 미확인 게임은 제외했어요.' : ''}
                 </p>
               )}
               <p>
-                {batch.total > 0 && page <= pages ? (
-                  <>
-                    {((page - 1) * size + 1).toLocaleString('ko-KR')}~
-                    {Math.min(page * size, batch.total).toLocaleString('ko-KR')}번째 게임 중 {games.length}개
-                    추천 · 인원 정보 {hasCount}개
-                  </>
-                ) : (
-                  '검색 결과가 없어요.'
-                )}
+                인원은 상점 설명과 태그, 가이드를 참고해요. 시간은 한 번 모여서 즐기기 좋은 길이를 추정한
+                값이에요.
               </p>
-              <p>
-                시간은 태그와 플레이 방식으로 추정한 모임 길이예요. 인원은 상점 설명과 가이드를 참고하며,
-                정보가 없는 게임은 따로 표시해요.
-              </p>
+              {batch.fallback && (
+                <p>Steam 상세 정보를 일부 불러오지 못했어요. 최신 가격은 상점에서 확인하세요.</p>
+              )}
             </>
           ) : null}
         </div>
@@ -339,7 +319,7 @@ export default function Picker() {
         {current?.error && (
           <div className={s.empty} role="alert">
             <p>{current.error}</p>
-            <button onClick={retryNow}>
+            <button onClick={() => retryNow()}>
               <RotateCcw size={14} /> 다시 시도
             </button>
           </div>
@@ -347,28 +327,25 @@ export default function Picker() {
         {batch && !games.length && (
           <div className={s.empty}>
             <Settings2 />
-            <p>
-              {batch.more
-                ? '이번 목록에는 맞는 게임이 없어요. 다음 목록을 확인해 보세요.'
-                : '조건에 맞는 게임이 없어요.'}
-            </p>
+            <p>조건에 맞는 게임이 없어요. 인원이나 시간을 넓혀 보세요.</p>
             <button
               onClick={() => {
                 toggle(false)
                 change('')
-                duration(60)
+                duration(120)
                 type('')
                 search('')
-                setStrict(false)
-                filterReset()
+                setStrict(true)
+                count(0)
+                reset()
               }}
             >
-              인원만 유지하고 다시 찾기
+              모든 조건 초기화
             </button>
           </div>
         )}
         <div className={s.cards}>
-          {games.slice(0, limit).map((g) => {
+          {games.map((g) => {
             const active = list.some((game) => game.id === g.id)
             return (
               <article key={g.id}>
@@ -416,28 +393,11 @@ export default function Picker() {
             )
           })}
         </div>
-        {batch && (
+        {batch && batch.total > 1 && (
           <div className={s.next}>
-            {games.length > limit && (
-              <button className={s.secondary} onClick={() => extend((v) => v + 8)}>
-                추천 더 보기 · {limit} / {games.length}
-              </button>
-            )}
-            {pages > 1 && (
-              <nav aria-label="Steam 검색 구간">
-                <button disabled={page === 1} onClick={() => turn(page - 1, true)}>
-                  <ChevronLeft size={16} />
-                  이전 100개
-                </button>
-                <span>
-                  {page} / {pages}
-                </span>
-                <button disabled={!batch.more} onClick={() => turn(page + 1, true)}>
-                  다음 100개
-                  <ChevronRight size={16} />
-                </button>
-              </nav>
-            )}
+            <button className={s.secondary} onClick={() => retryNow(true)}>
+              <Shuffle size={17} /> 같은 조건으로 다시 추천받기
+            </button>
           </div>
         )}
       </div>
@@ -471,9 +431,7 @@ export default function Picker() {
             </div>
           ))}
           {!custom && list.some((g) => games.find((x) => x.id === g.id && !x.range)) && (
-            <p className={s.note}>
-              인원 미확인 후보가 있어요. 상점에서 지원 인원을 확인하거나 인원 정보 필터를 켜세요.
-            </p>
+            <p className={s.note}>인원 미확인 후보가 있어요. Steam 상점에서 지원 인원을 확인하세요.</p>
           )}
           {!busy && list.length < 8 && (
             <GamePicker
@@ -498,7 +456,7 @@ export default function Picker() {
           )}
           {status && <p role="alert">{status}</p>}
           <button className={s.primary} disabled={!list.length || busy || rolling} onClick={draw}>
-            <Dices size={20} /> {winner ? '다시 뽑기' : '하나 뽑기'}
+            <Dices size={20} /> {winner ? '후보에서 다시 뽑기' : '후보에서 하나 뽑기'}
           </button>
           <button className={s.secondary} disabled={list.length < 2 || busy || rolling} onClick={publish}>
             <Vote size={19} />

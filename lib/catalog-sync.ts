@@ -1,6 +1,10 @@
 import { serviceSupabase as db } from '@/lib/supabase'
 import { browseSteam, steamTags, usable, gameTags } from '@/lib/steam-browse'
 
+import { indexGame, type IndexedGame } from '@/lib/party-finder'
+import { picks } from '@/lib/tonight'
+
+const guides = new Map(picks.map((g) => [g.id, g]))
 const batchSize = 100
 type Lane = 'changed' | 'rotation'
 type Entry = { appid: number; name: string; last_modified?: number }
@@ -50,7 +54,7 @@ export async function syncPage(lane: Lane, checkOnly = false) {
   const [items, dict] = await Promise.all([
     browseSteam(
       apps.map((g) => g.appid),
-      false,
+      true,
     ),
     steamTags(),
   ])
@@ -65,13 +69,44 @@ export async function syncPage(lane: Lane, checkOnly = false) {
       updated_at: timestamp,
     }))
     .filter((g) => Object.keys(g.tags).length > 0)
-  const summary = { lane, scanned: apps.length, tagged: records.length, more, checkOnly }
+  // Use the same validated Steam response for both indexes. Tag-only
+  // "multiplayer" on single-player games must not qualify them for a draw.
+  const multiplayer = items
+    .filter(usable)
+    .map((g) => indexGame(g, '', guides.get(g.id)))
+    .filter((g): g is IndexedGame => !!g)
+  const names = await browseSteam(
+    multiplayer.map((g) => g.id),
+    false,
+    'korean',
+  )
+  for (const game of multiplayer) {
+    const title = names.find((item) => item.id === game.id && usable(item))?.name?.trim()
+    if (title && title !== game.title) {
+      game.alias = game.title
+      game.title = title.slice(0, 500)
+    }
+  }
+  const summary = {
+    lane,
+    scanned: apps.length,
+    tagged: records.length,
+    multiplayer: multiplayer.length,
+    more,
+    checkOnly,
+  }
   if (checkOnly) return summary
   if (records.length) {
     // Keep genre lists, Metacritic and regional price timestamps independent.
     const { error } = await db
       .from('games_cache')
       .upsert(records, { onConflict: 'appid', defaultToNull: false })
+    if (error) throw Error('Catalog write failed')
+  }
+  // Only advance after both writes succeed. A failed page can be replayed.
+  const seen = items.filter((g) => g.success === 1).map((g) => g.id)
+  if (seen.length) {
+    const { error } = await db.rpc('refresh_tonight_games', { p_seen: seen, p_games: multiplayer })
     if (error) throw Error('Catalog write failed')
   }
   const { data: updated, error: progressError } = await db

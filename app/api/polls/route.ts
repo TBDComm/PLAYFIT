@@ -32,7 +32,15 @@ async function handle(req: NextRequest, write: boolean) {
         !list.every((n: unknown) => typeof n === 'number' && isAppId(String(n)))
       )
         return bad()
-      games = await Promise.all(list.map(async (id: number) => ({ id, title: await gameName(String(id)) })))
+      // A random pick can be absent from the older tag cache. Resolve the
+      // whole shortlist in one read before trying external Steam lookups.
+      const { data: matched } = await db.from('tonight_games').select('id,title').in('id', list)
+      const titles = new Map<number, string>(
+        (matched ?? []).map((g) => [Number(g.id), String(g.title).slice(0, 300)]),
+      )
+      games = await Promise.all(
+        list.map(async (id: number) => ({ id, title: titles.get(id) ?? (await gameName(String(id))) })),
+      )
       if (!write) return json({ games: games.filter((g) => g.title) })
       if (games.some((game) => !game.title))
         return json({ error: 'Steam에서 확인되지 않는 게임이 있어요. 후보를 다시 확인해 주세요.' }, 422)

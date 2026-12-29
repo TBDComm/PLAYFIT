@@ -39,12 +39,16 @@ async function page(sync, check) {
         data.scanned > 100
       )
         throw Error('Invalid response')
+      // An earlier Pages deployment only refreshed tags. Wait until the
+      // server also acknowledges the full-list multiplayer index.
+      if (!Number.isInteger(data.multiplayer) || data.multiplayer < 0 || data.multiplayer > data.scanned)
+        throw Error('Multiplayer index not deployed')
       return data
     }
     const reason = (await res.json().catch(() => ({}))).error ?? 'catalog unavailable'
     if (attempt === 3 || res.status < 500) throw Error('Sync failed (' + res.status + '): ' + reason)
     console.warn('Temporary sync error, retrying:', reason)
-    await delay(6000 * 2 ** attempt)
+    await delay((/\b429\b/.test(reason) ? 65000 : 6000) * 2 ** attempt)
   }
 }
 const event = process.env.GITHUB_EVENT_NAME
@@ -60,7 +64,7 @@ if (bootstrap) {
       await page('rotation', true)
       break
     } catch (e) {
-      if (i === 21 || !/^Sync failed \(40[03]\)/.test(e.message)) throw e
+      if (i === 21 || !/^(Sync failed \(40[03]\)|Multiplayer index not deployed)/.test(e.message)) throw e
       console.log('Waiting for Pages')
       bearer = ''
       await delay(30000)
@@ -71,14 +75,26 @@ let failed = false
 for (const lane of ['changed', 'rotation']) {
   const limit = check ? 1 : bootstrap ? 2 : lane === 'changed' ? 120 : 80
   let scanned = 0,
-    written = 0
+    written = 0,
+    multiplayer = 0
   try {
     for (let i = 0; i < limit; i++) {
       const batch = await page(lane, check)
       scanned += batch.scanned
       written += batch.tagged
+      multiplayer += batch.multiplayer
       if (check || !batch.more || i === limit - 1 || (i + 1) % 10 === 0)
-        console.log(lane, 'scanned', scanned, check ? 'preview' : 'stored', written, 'more', batch.more)
+        console.log(
+          lane,
+          'scanned',
+          scanned,
+          check ? 'preview' : 'stored',
+          written,
+          'multiplayer',
+          multiplayer,
+          'more',
+          batch.more,
+        )
       if (check || !batch.more) break
       await delay(1200)
     }

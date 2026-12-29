@@ -18,7 +18,11 @@ export type SteamItem = {
   reviews?: { summary_filtered?: { percent_positive?: number; review_count?: number } }
 }
 
-export async function browseSteam(ids: number[], rich = true): Promise<SteamItem[]> {
+export async function browseSteam(
+  ids: number[],
+  rich = true,
+  language: 'english' | 'korean' = 'english',
+): Promise<SteamItem[]> {
   if (!ids.length) return []
   if (ids.length > 100) throw Error('Steam item batch too large')
   const url = new URL('https://api.steampowered.com/IStoreBrowseService/GetItems/v1/')
@@ -26,7 +30,7 @@ export async function browseSteam(ids: number[], rich = true): Promise<SteamItem
     'input_json',
     JSON.stringify({
       ids: ids.map((appid) => ({ appid })),
-      context: { language: 'english', country_code: 'KR' },
+      context: { language, country_code: 'KR' },
       data_request: {
         include_basic_info: rich,
         include_categories: true,
