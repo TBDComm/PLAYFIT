@@ -5,7 +5,7 @@ import Picker from './Picker'
 import s from './night.module.css'
 const title = '오늘 뭐 하지? 인원별 스팀 멀티게임 추천과 친구 투표 | Guildeline'
 const description =
-  '2인 협동부터 8인 파티까지, 인원과 시간에 맞는 스팀 게임을 골라 보세요. Steam 게임을 직접 추가해 로그인 없이 무작위 뽑기와 24시간 친구 투표를 할 수 있습니다.'
+  'Steam 한국 상점의 멀티플레이 게임을 검색하고 2~8명 인원과 시간, 협동·대결, 무료 조건으로 골라 보세요. Steam 게임을 직접 추가해 로그인 없이 무작위 뽑기와 24시간 친구 투표를 할 수 있습니다.'
 export const metadata: Metadata = {
   title,
   description,
@@ -21,7 +21,7 @@ export default function Tonight() {
           <h1>
             오늘 <em>뭐 하지?</em>
           </h1>
-          <p>몇 명이 몇 시간 동안 놀 수 있나요? 후보를 모아 딱 하나를 뽑거나 친구들과 투표해 보세요.</p>
+          <p>Steam 멀티게임을 우리 모임에 맞게 찾고, 친구들과 투표해 보세요.</p>
         </div>
         <Link href="/squad">
           <UsersRound size={17} />

@@ -12,6 +12,7 @@ export type PickGame = {
   plan: string
   tip: string
 }
+// Optional notes added to matching Steam results. This is not the catalog.
 export const picks: PickGame[] = [
   {
     id: 548430,
@@ -183,16 +184,6 @@ export const picks: PickGame[] = [
   },
 ]
 export const steamUrl = (id: number) => 'https://store.steampowered.com/app/' + id + '/'
-export function options(players: number, minutes: number, mood: string, free: boolean) {
-  return picks.filter(
-    (g) =>
-      g.min <= players &&
-      players <= g.max &&
-      g.minutes <= minutes &&
-      (!mood || g.mood === mood) &&
-      (!free || g.free),
-  )
-}
 export function multiTag(tags: Record<string, number>) {
   return Object.keys(tags).some((tag) =>
     /^(multi-?player|(?:online |local |split screen )?co-op|local multiplayer|online pvp|massively multiplayer|mmorpg)$/i.test(

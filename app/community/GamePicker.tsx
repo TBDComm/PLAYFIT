@@ -8,10 +8,12 @@ import s from './community.module.css'
 export function Cover({ game }: { game: Game }) {
   const [failed, setFailed] = useState('')
   const img = 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/' + game.id + '/header.jpg'
-  const src = failed === img ? game.image : img
+  const primary = game.image?.includes('/header') ? game.image : img
+  const fallback = primary === img ? game.image : img
+  const src = failed === primary ? fallback : primary
   return (
     <span className={s.cover}>
-      {!src || failed === game.image ? (
+      {!src || failed === fallback ? (
         <Gamepad2 size={25} />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
