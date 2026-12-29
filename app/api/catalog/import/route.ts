@@ -1,3 +1,4 @@
+import { syncPage } from '@/lib/catalog-sync'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { serviceSupabase as db } from '@/lib/supabase'
 import { isAppId } from '@/lib/community'
@@ -25,8 +26,11 @@ async function verifiedImporter(req: Request) {
       payload.repository_owner_id === '262094987' &&
       payload.repository === 'TBDComm/PLAYFIT' &&
       payload.ref === 'refs/heads/main' &&
-      payload.event_name === 'workflow_dispatch' &&
-      payload.workflow_ref === 'TBDComm/PLAYFIT/.github/workflows/build-games-db.yml@refs/heads/main'
+      (payload.event_name === 'workflow_dispatch' ||
+        payload.event_name === 'schedule' ||
+        payload.event_name === 'push') &&
+      payload.workflow_ref === 'TBDComm/PLAYFIT/.github/workflows/build-games-db.yml@refs/heads/main' &&
+      payload.event_name
     )
   } catch {
     return false
@@ -61,7 +65,8 @@ function gameRecord(row: unknown) {
 }
 
 export async function POST(req: Request) {
-  if (!(await verifiedImporter(req))) return new Response(null, { status: 403 })
+  const event = await verifiedImporter(req)
+  if (!event) return new Response(null, { status: 403 })
   const invalid = () => new Response(null, { status: 400 })
   if (
     Number(req.headers.get('content-length')) > 512000 ||
@@ -69,11 +74,25 @@ export async function POST(req: Request) {
   )
     return invalid()
   const payload = await req.json().catch(() => null)
+  if (payload?.sync === 'changed' || payload?.sync === 'rotation') {
+    try {
+      return Response.json(await syncPage(payload.sync, payload.check !== false), {
+        headers: { 'Cache-Control': 'private, no-store' },
+      })
+    } catch (e) {
+      // Never log a request URL, API key, token or database payload.
+      const message = e instanceof Error ? e.message : ''
+      const known =
+        /^(Steam key unavailable|Steam list unavailable \d+|Invalid Steam list|Invalid page|Unexpected empty Steam page|No Steam details|Incomplete Steam response|Steam details unavailable \d+|Steam tags unavailable|Invalid tag dictionary|Unexpected tag language|Catalog progress conflict|Catalog write failed|Missing catalog state)$/
+      return Response.json({ error: known.test(message) ? message : 'Upstream sync failed' }, { status: 503 })
+    }
+  }
   if (payload?.check === true) {
     // Probe access without writing to the live catalog.
     const { error } = await db.from('games_cache').select('appid').limit(1)
     return new Response(null, { status: error ? 503 : 204 })
   }
+  if (event !== 'workflow_dispatch') return invalid()
   if (!Array.isArray(payload?.games) || !payload.games.length || payload.games.length > 25) return invalid()
   const games = (payload.games as unknown[]).map(gameRecord)
   if (games.some((game) => !game)) return invalid()
