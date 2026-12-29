@@ -39,7 +39,7 @@ export async function browseSteam(ids: number[], rich = true): Promise<SteamItem
   )
   const res = await fetch(url, {
     signal: AbortSignal.timeout(7000),
-    redirect: 'error',
+    redirect: 'manual',
     next: { revalidate: 900 },
   })
   if (!res.ok) throw Error('Steam details unavailable ' + res.status)

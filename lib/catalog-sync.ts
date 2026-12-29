@@ -23,7 +23,7 @@ async function page(after: number, since: number) {
       ...(since ? { if_modified_since: since } : {}),
     }),
   )
-  const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8500), redirect: 'error' })
+  const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8500), redirect: 'manual' })
   if (!res.ok) throw Error('Steam list unavailable ' + res.status)
   const result = (await res.json()).response
   if (!result || typeof result !== 'object') throw Error('Invalid Steam list')
