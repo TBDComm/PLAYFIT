@@ -11,6 +11,7 @@ import {
   ArrowUpRight,
   Settings2,
   Shuffle,
+  List,
   Search,
   RotateCcw,
 } from 'lucide-react'
@@ -18,6 +19,7 @@ import { GamePicker, Cover } from '../community/GamePicker'
 import { type Game, isAppId } from '@/lib/community'
 import { steamUrl } from '@/lib/tonight'
 import { type Batch, moods } from '@/lib/party-finder'
+import Remaining from './Remaining'
 import s from './night.module.css'
 
 export default function Picker() {
@@ -77,6 +79,21 @@ export default function Picker() {
   const current = state?.key === key ? state : null
   const batch = current?.batch
   const loading = !current
+  const [expanded, expand] = useState<Batch>()
+  const remaining = batch ? batch.total - batch.games.length : 0
+  const open = !!batch && expanded === batch && remaining > 0
+  const reveal = () => {
+    if (open) {
+      const el = document.getElementById('remaining-games')
+      el?.focus({ preventScroll: true })
+      el?.scrollIntoView({ block: 'start' })
+    } else expand(batch)
+  }
+  const close = () => {
+    expand(undefined)
+    document.getElementById('browse-remaining')?.focus({ preventScroll: true })
+    document.getElementById('recommendations')?.scrollIntoView({ block: 'start' })
+  }
   useEffect(() => {
     const abort = new AbortController()
     const timer = setTimeout(async () => {
@@ -127,6 +144,10 @@ export default function Picker() {
       return
     }
     adjust([...list, game])
+  }
+  function toggleCandidate(game: Game) {
+    if (list.some((g) => g.id === game.id)) adjust(list.filter((g) => g.id !== game.id))
+    else add(game)
   }
   function draw() {
     reset()
@@ -286,10 +307,24 @@ export default function Picker() {
                   일치
                 </span>
                 {batch.total > 1 && (
-                  <button onClick={() => retryNow()}>
-                    <Shuffle size={16} />
-                    다시 추천받기
-                  </button>
+                  <div className={s.actions}>
+                    <button onClick={() => retryNow()}>
+                      <Shuffle size={16} />
+                      다시 추천받기
+                    </button>
+                    {remaining > 0 && (
+                      <button
+                        id="browse-remaining"
+                        className={s.browse}
+                        onClick={reveal}
+                        aria-expanded={open}
+                        aria-controls={open ? 'remaining-games' : undefined}
+                      >
+                        <List size={17} />
+                        남은 게임 보기
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
               {batch.total > 0 && (
@@ -382,7 +417,7 @@ export default function Picker() {
                       aria-pressed={active}
                       aria-label={g.title + (active ? ' 후보 빼기' : ' 후보 담기')}
                       disabled={busy || (!active && list.length >= 8)}
-                      onClick={() => (active ? adjust(list.filter((game) => game.id !== g.id)) : add(g))}
+                      onClick={() => toggleCandidate(g)}
                     >
                       {active ? <Check size={16} /> : <Plus size={16} />}
                       {active ? '담았어요' : '후보 담기'}
@@ -395,10 +430,26 @@ export default function Picker() {
         </div>
         {batch && batch.total > 1 && (
           <div className={s.next}>
+            {remaining > 0 && !open && (
+              <button className={s.primary} onClick={reveal}>
+                <List size={18} /> 남은 게임 {remaining.toLocaleString('ko-KR')}개 보기
+              </button>
+            )}
             <button className={s.secondary} onClick={() => retryNow(true)}>
               <Shuffle size={17} /> 같은 조건으로 다시 추천받기
             </button>
           </div>
+        )}
+        {open && (
+          <Remaining
+            filters={key}
+            excluded={games.map((g) => g.id).join(',')}
+            total={remaining}
+            list={list}
+            busy={busy}
+            toggle={toggleCandidate}
+            close={close}
+          />
         )}
       </div>
       <aside className={s.panel} id="shortlist">
@@ -416,7 +467,7 @@ export default function Picker() {
               {custom ? '추천으로 채우기' : '모두 비우기'}
             </button>
           </div>
-          {custom && <p className={s.note}>조건을 바꿔도 직접 담은 후보는 유지돼요.</p>}
+          {custom && <p className={s.note}>페이지나 조건을 바꿔도 직접 담은 후보는 유지돼요.</p>}
           {list.map((g) => (
             <div className={s.item} key={g.id}>
               <Cover game={g} />

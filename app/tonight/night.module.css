@@ -688,3 +688,270 @@
     font-size: 0.81rem;
   }
 }
+
+.actions,
+.remHead,
+.remHead button,
+.remBar,
+.remFoot,
+.pages,
+.pages form,
+.pages button,
+.remList li,
+.remList a,
+.remList button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scope > div .browse {
+  background: #242931;
+  color: #e2e7f0;
+  border: 1px solid #414855;
+  padding: 8px 13px;
+}
+.scope > div .browse:hover,
+.remList button:hover,
+.pages button:not(:disabled):hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.next .primary {
+  margin: 0;
+}
+.remaining {
+  margin-top: 28px;
+  scroll-margin-top: 72px;
+  min-width: 0;
+  border-top: 1px solid #303640;
+  padding-top: 24px;
+  outline: none;
+}
+.remHead,
+.remBar,
+.remFoot {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.remHead button,
+.remFoot {
+  color: #bec6d2;
+  font-size: 0.86rem;
+}
+.remHead button:hover,
+.remFoot a,
+.remFoot button:hover {
+  color: var(--accent);
+}
+.remBar {
+  font-size: 0.88rem;
+  color: #adb6c5;
+  margin: 12px 0 16px;
+}
+.remBar select,
+.pages input {
+  font: inherit;
+  color: #e0e5ee;
+  background: #151921;
+  border-radius: 8px;
+  border: 1px solid #343b48;
+  padding: 8px;
+}
+.pages,
+.pages form,
+.pages button,
+.remList button {
+  justify-content: center;
+}
+.pages {
+  font-size: 0.9rem;
+  color: #b4becd;
+  margin: 18px auto;
+  gap: 6px;
+}
+.pages button,
+.remList button {
+  background: #242932;
+  border: 1px solid #353c49;
+  border-radius: 9px;
+  font-weight: 660;
+  color: #e0e6ef;
+  min-width: 36px;
+  min-height: 36px;
+}
+.pages form {
+  margin: 0 6px;
+}
+.pages input {
+  width: 65px;
+  cursor: text;
+  text-align: center;
+  appearance: textfield;
+}
+.pages input::-webkit-inner-spin-button,
+.pages input::-webkit-outer-spin-button {
+  appearance: none;
+}
+.pages form button {
+  font-size: 0.81rem;
+  padding: 0 9px;
+}
+.remList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+}
+.remList li {
+  padding: 14px 16px;
+  justify-content: space-between;
+  gap: 12px;
+}
+.remList li + li {
+  border-top: 1px solid #292f39;
+}
+.remList a {
+  min-width: 0;
+  flex: 1;
+  gap: 14px;
+}
+.remList a > span {
+  width: clamp(90px, 10vw, 132px);
+}
+.remList a > div {
+  min-width: 0;
+  line-height: 1.44;
+}
+.remList strong {
+  font-size: 1rem;
+  color: #f0f4fb;
+}
+.remList strong svg {
+  display: inline;
+  vertical-align: middle;
+  color: #a7b1bf;
+}
+.remList a:hover strong {
+  color: var(--accent);
+}
+.remList div span,
+.remList small {
+  display: block;
+  font-size: 0.81rem;
+  color: #a6c9ed;
+}
+.remList small {
+  color: #a9b2bf;
+  margin-top: 2px;
+}
+.remList button {
+  flex: none;
+  padding: 0 11px;
+  font-size: 0.84rem;
+  gap: 4px;
+}
+.remList button[aria-pressed='true'] {
+  background: #303823;
+  color: var(--accent);
+  border-color: #647c2d;
+}
+.remWait {
+  padding: 55px 10px;
+  color: #b2bdce;
+  text-align: center;
+  min-height: 300px;
+}
+.remFoot {
+  margin-top: 18px;
+}
+@media (max-width: 780px) {
+  .remaining {
+    order: 6;
+    scroll-margin-top: 110px;
+    margin-top: 0;
+  }
+  .scope > div .browse {
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 630px) {
+  .remList li {
+    gap: 8px;
+    padding: 12px 10px;
+  }
+  .remList a {
+    gap: 9px;
+  }
+  .remList a > span {
+    width: 74px;
+  }
+  .remList strong {
+    font-size: 0.93rem;
+  }
+  .remList div span,
+  .remList small {
+    font-size: 0.76rem;
+  }
+  .remList button {
+    padding: 0;
+  }
+  .remList button span {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .actions {
+    width: 100%;
+    margin: 3px 0;
+  }
+  .actions button {
+    flex: 1;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .pages {
+    gap: 3px;
+    font-size: 0.82rem;
+  }
+  .pages form {
+    margin: 0 1px;
+    gap: 5px;
+  }
+  .pages button {
+    min-width: 31px;
+  }
+  .pages form button {
+    padding: 0 6px;
+  }
+  .pages input {
+    width: 52px;
+    padding: 8px 3px;
+  }
+  .remHead h2 {
+    font-size: 1.13rem;
+  }
+  .remHead button {
+    font-size: 0.8rem;
+  }
+  .remBar {
+    font-size: 0.78rem;
+  }
+  .remBar select {
+    max-width: 100%;
+    padding: 7px;
+  }
+}
+@media (max-width: 355px) {
+  .pages {
+    flex-wrap: wrap;
+  }
+  .actions {
+    gap: 5px;
+  }
+  .scope > div .actions button {
+    padding: 8px 5px;
+    font-size: 0.8rem;
+  }
+}
