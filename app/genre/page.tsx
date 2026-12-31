@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { categories } from '@/lib/search-catalog'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import Breadcrumb from '@/app/components/Breadcrumb'
@@ -8,49 +8,9 @@ import styles from './page.module.css'
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://guildeline.com'
 
 export const metadata: Metadata = {
-  title: '장르별 탐색 — Guildeline',
+  title: '스팀 멀티게임 장르별 추천 | Guildeline',
   description: 'Steam 게임 장르별 추천 — Guildeline에서 장르를 탐색하고 내 취향에 맞는 게임을 찾아보세요.',
   alternates: { canonical: '/genre' },
-}
-
-function toSlug(genre: string): string {
-  return genre.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
-}
-
-async function getGenres(): Promise<{ name: string; slug: string; count: number }[]> {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
-
-  const { data } = await supabase
-    .from('games_cache')
-    .select('genres')
-    .not('genres', 'is', null)
-    .limit(5000)
-
-  if (!data) return []
-
-  // Deduplicate: slug → first-seen name + count
-  const seen = new Map<string, string>()
-  const counts = new Map<string, number>()
-  for (const row of data) {
-    if (Array.isArray(row.genres)) {
-      for (const g of row.genres as unknown[]) {
-        if (typeof g === 'string' && g.trim()) {
-          const slug = toSlug(g.trim())
-          if (slug) {
-            if (!seen.has(slug)) seen.set(slug, g.trim())
-            counts.set(slug, (counts.get(slug) ?? 0) + 1)
-          }
-        }
-      }
-    }
-  }
-
-  return Array.from(seen.entries())
-    .map(([slug, name]) => ({ name, slug, count: counts.get(slug) ?? 0 }))
-    .sort((a, b) => b.count - a.count)
 }
 
 function formatCount(n: number): string {
@@ -58,7 +18,7 @@ function formatCount(n: number): string {
 }
 
 export default async function GenrePage() {
-  const genres = await getGenres()
+  const genres = categories
   const featured = genres.slice(0, 12)
   const rest = genres.slice(12)
 
@@ -95,7 +55,7 @@ export default async function GenrePage() {
         <p className={styles.stat}>
           Guildeline이 분석한 장르 {genres.length.toLocaleString('en-US')}개
         </p>
-        <p className={styles.desc}>관심 있는 장르를 선택해 게임을 탐색해 보세요.</p>
+        <p className={styles.desc}>멀티플레이 태그가 뚜렷한 게임을 장르별로 모았어요. 숫자는 각 장르에서 찾은 게임 수예요.</p>
 
         {genres.length === 0 ? (
           <p className={styles.empty}>장르 데이터를 불러오는 중입니다.</p>
@@ -129,7 +89,7 @@ export default async function GenrePage() {
             {/* ── Recommendation CTA ────────────────────────────────── */}
             <div className={styles.ctaSection}>
               <p className={styles.ctaHeading}>내 취향에 맞는 게임을 추천받아보세요</p>
-              <Link href="/#recommend-form" className={styles.ctaLink}>추천 받기 →</Link>
+              <Link href="/tonight" className={styles.ctaLink}>추천 받기 →</Link>
             </div>
           </>
         )}

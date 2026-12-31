@@ -33,3 +33,5 @@ marketing-skills/
 # Generated at build time
 /public/steam-index/
 /supabase/.temp/
+
+/lib/search-index.generated.json

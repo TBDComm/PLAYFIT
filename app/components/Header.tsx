@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { newPasswordError } from '@/lib/password-safety'
 import { useAuth } from '@/app/context/AuthContext'
-import { trackEvent } from '@/lib/analytics'
+import { recordSignup, trackEvent } from '@/lib/analytics'
 import styles from './Header.module.css'
 import GuildelineMark from './GuildelineMark'
 
@@ -326,14 +326,17 @@ export default function Header() {
   const handleVerifyOtp = async () => {
     setAuthLoading(true)
     setAuthError(null)
-    const { error } = await supabase.auth.verifyOtp({
+    const { data, error } = await supabase.auth.verifyOtp({
       email: emailInput.trim(),
       token: otpInput.trim(),
       type: 'signup',
     })
     setAuthLoading(false)
     if (error) setAuthError('인증 코드가 올바르지 않아요')
-    else closeLoginModal()
+    else {
+      if (data.user) recordSignup(data.user, true)
+      closeLoginModal()
+    }
   }
 
   const handleForgotPassword = async () => {

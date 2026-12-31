@@ -1,5 +1,6 @@
 'use client'
 
+import { recordSignup } from '@/lib/analytics'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
 import type { Session } from '@supabase/supabase-js'
@@ -76,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session && (event==='SIGNED_IN' || event==='INITIAL_SESSION')) recordSignup(session.user)
       if (event === 'INITIAL_SESSION') {
         if (initializedRef.current) return   // getSession() already handled
         initializedRef.current = true

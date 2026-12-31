@@ -15,6 +15,7 @@ import {
   Search,
   RotateCcw,
 } from 'lucide-react'
+import { trackEvent } from '@/lib/analytics'
 import { GamePicker, Cover } from '../community/GamePicker'
 import { type Game, isAppId } from '@/lib/community'
 import { steamUrl } from '@/lib/tonight'
@@ -37,6 +38,9 @@ export default function Picker() {
     const p = new URLSearchParams(location.search)
     const n = Number(p.get('players'))
     if (n >= 2 && n <= 8 && Number.isInteger(n)) count(n)
+    if (p.get('free') === '1') toggle(true)
+    const style = p.get('mood')
+    if (style && moods.includes(style)) change(style)
     const games = p.get('games')?.split(',')
     if (!games?.length || games.length > 8 || !games.every(isAppId)) return
     const cancel = new AbortController()
@@ -143,6 +147,7 @@ export default function Picker() {
       say('후보는 최대 8개예요. 다른 게임을 먼저 빼 주세요.')
       return
     }
+    trackEvent('shortlist_add', { game_id: game.id })
     adjust([...list, game])
   }
   function toggleCandidate(game: Game) {
@@ -183,6 +188,7 @@ export default function Picker() {
         wait(false)
         return
       }
+      trackEvent('poll_created', { candidate_count: list.length, transport_type: 'beacon' })
       location.assign('/tonight/poll/' + data.id)
     } catch {
       say('투표를 만들지 못했어요. 잠시 후 다시 시도해 주세요.')
@@ -391,7 +397,7 @@ export default function Picker() {
                   </small>
                 </div>
                 <div className={s.copy}>
-                  <h3>{g.title}</h3>
+                  <h3><Link prefetch={false} href={'/games/'+g.id}>{g.title}</Link></h3>
                   <p className={s.spec}>
                     {g.range
                       ? g.source === 'local'

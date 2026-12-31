@@ -1,3 +1,4 @@
+import DiscoverLinks from './components/DiscoverLinks'
 import PublisherScript from '@/app/components/PublisherScript'
 import { Suspense } from 'react'
 import Link from 'next/link'
@@ -74,6 +75,7 @@ export default function Home() {
               <p>찜 목록과 가격 기록을 활용해 지금 필요한 게임과 다음 세일까지 기다려도 될 게임을 구분합니다.</p></Link>
           </div>
         </section>
+        <DiscoverLinks/>
       </div>
       <Suspense fallback={null}><SavedGames /></Suspense>
     </main>

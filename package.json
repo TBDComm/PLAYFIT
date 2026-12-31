@@ -3,8 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/search-data.mjs --dev",
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/search-data.mjs && next build",
     "start": "next start",
     "lint": "next lint",
     "pages:build": "node scripts/steam-index.mjs && npx @cloudflare/next-on-pages",

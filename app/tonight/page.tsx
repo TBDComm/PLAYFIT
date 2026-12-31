@@ -1,3 +1,4 @@
+import DiscoverLinks from '../components/DiscoverLinks'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { UsersRound, ChevronRight } from 'lucide-react'
@@ -44,6 +45,7 @@ export default function Tonight() {
           </Link>
         </div>
       </section>
+      <DiscoverLinks/>
     </>
   )
 }

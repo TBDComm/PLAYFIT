@@ -1,5 +1,6 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { trackEvent } from '@/lib/analytics'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -429,6 +430,9 @@ export default function Community() {
         fail(result.error || '요청을 처리하지 못했어요.')
         return false
       }
+      if (body.action === 'create') trackEvent('party_created')
+      if (body.action === 'join') trackEvent('party_joined')
+      if (body.action === 'rate') trackEvent('review_saved')
       if (result.room) {
         show(0)
         router.push('/community?room=' + result.room)
@@ -515,7 +519,7 @@ export default function Community() {
                 {game && (
                   <div className={s.chosen}>
                     <Cover key={game.id} game={game} />
-                    <h2>{game.title}</h2>
+                    <h2><Link prefetch={false} href={'/games/'+game.id}>{game.title} ↗</Link></h2>
                     <Link href={gameUrl(game, !reviews)} scroll={false}>
                       {reviews ? '파티 보기' : '평가·댓글'}
                     </Link>

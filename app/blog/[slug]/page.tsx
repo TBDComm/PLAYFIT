@@ -1,3 +1,4 @@
+import DiscoverLinks from '@/app/components/DiscoverLinks'
 import {notFound} from 'next/navigation'
 import PublisherScript from '@/app/components/PublisherScript'
 import type { Metadata } from 'next'
@@ -128,6 +129,7 @@ export default async function BlogPostPage({
           <PublisherScript />
           <Content />
         </article>
+        <DiscoverLinks article={slug}/>
 
 
         <div className={styles.footer}>

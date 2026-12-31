@@ -622,3 +622,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+.advice {line-height:1.8;color:#c1c3cb;margin-bottom:18px;word-break:keep-all;overflow-wrap:anywhere}
+.actions {display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 24px}
+.actions a {border-radius:9px;border:1px solid #34343c;padding:12px 15px;color:#ebedf2;font-size:.91rem;text-decoration:none}
+.actions a:last-child,.actions a:hover {color:var(--accent);border-color:var(--accent)}
+.heroTitle {overflow-wrap:anywhere}

@@ -1,5 +1,6 @@
-import { cache } from 'react'
-import { createClient } from '@supabase/supabase-js'
+import { supabase } from '@/lib/supabase'
+import { notFound } from 'next/navigation'
+import { categories, topTags as getTopTags } from '@/lib/search-catalog'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import Breadcrumb from '@/app/components/Breadcrumb'
@@ -10,140 +11,104 @@ export const runtime = 'edge'
 export const dynamicParams = true
 export const revalidate = 86400
 
-// ── Helpers ─────────────────────────────────────────────────────────────────
-
-function toSlug(genre: string): string {
-  return genre.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
+// Preserve old software bookmarks, but don't promote them as multiplayer games.
+const legacy: Record<string, string> = {
+  education: 'Education',
+  utilities: 'Utilities',
+  'game-development': 'Game Development',
+  'audio-production': 'Audio Production',
+  'video-production': 'Video Production',
+  'photo-editing': 'Photo Editing',
+  'animation--modeling': 'Animation & Modeling',
+  'design--illustration': 'Design & Illustration',
 }
-
-function getTopTags(tags: Record<string, number>, n: number): string[] {
-  return Object.entries(tags)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, n)
-    .map(([tag]) => tag)
+function getGenreData(slug: string) {
+  const category = categories.find((g) => g.slug === slug)
+  return category && { genreName: category.name, games: category.games }
 }
-
-function tagSum(tags: Record<string, number> | null): number {
-  if (!tags) return 0
-  return Object.values(tags).reduce((s, v) => s + v, 0)
-}
-
-function createSupabase() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
-}
-
-// ── Types ────────────────────────────────────────────────────────────────────
-
-interface GameRow {
-  appid: string
-  name: string
-  tags: Record<string, number> | null
-  genres: string[] | null
-}
-
-interface GenreData {
-  genreName: string
-  games: GameRow[]
-}
-
-// ── Data fetching (React.cache deduplicates between generateMetadata + page) ─
-
-const getGenreData = cache(async (slug: string): Promise<GenreData | null> => {
-  const supabase = createSupabase()
-  const { data } = await supabase
-    .from('games_cache')
-    .select('appid, name, tags, genres')
-    .not('genres', 'is', null)
-    .limit(5000)
-
-  if (!data) return null
-
-  // Find the canonical genre name that matches this slug
-  let genreName: string | null = null
-  for (const row of data) {
-    if (Array.isArray(row.genres)) {
-      for (const g of row.genres as unknown[]) {
-        if (typeof g === 'string' && toSlug(g.trim()) === slug) {
-          genreName = g.trim()
-          break
-        }
-      }
-    }
-    if (genreName) break
-  }
-
-  if (!genreName) return null
-
-  const name = genreName
-  const games = (data as GameRow[])
-    .filter(row => Array.isArray(row.genres) && row.genres.includes(name))
-    .sort((a, b) => tagSum(b.tags) - tagSum(a.tags))
-    .slice(0, 20)
-
-  return { genreName: name, games }
-})
-
-// ── Metadata ─────────────────────────────────────────────────────────────────
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
-  const data = await getGenreData(slug)
+  const data = getGenreData(slug)
 
+  if (Object.hasOwn(legacy, slug))
+    return {
+      title: legacy[slug] + ' · Steam 도구 목록 | Guildeline',
+      description: '기존 Steam 도구 목록을 보거나 멀티플레이 장르별 추천으로 이동하세요.',
+      alternates: { canonical: '/genre/' + slug },
+      robots: { index: false },
+    }
   if (!data) {
     return { title: '장르를 찾을 수 없습니다 | Guildeline', robots: { index: false } }
   }
 
   return {
-    title: `최고의 ${data.genreName} 게임 20선 | Guildeline`,
-    description: `Guildeline이 추천하는 최고의 ${data.genreName} 게임 20선. 내 플레이 기록 기반으로 딱 맞는 게임을 찾아보세요.`,
+    title: `스팀 ${data.genreName} 멀티게임 추천 ${data.games.length}선 | Guildeline`,
+    description: `${data.games
+      .slice(0, 3)
+      .map((g) => g.name)
+      .join(
+        ', ',
+      )} 등 함께할 스팀 ${data.genreName} 게임을 비교하세요. 게임별 태그와 비슷한 게임, 파티 모집과 후기를 확인할 수 있어요.`,
     alternates: { canonical: `/genre/${slug}` },
     openGraph: {
-      images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Guildeline — 스팀 취향 게임 추천' }],
+      images: [
+        { url: '/opengraph-image', width: 1200, height: 630, alt: 'Guildeline — 스팀 취향 게임 추천' },
+      ],
     },
   }
 }
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
-export default async function GenreSlugPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}) {
+export default async function GenreSlugPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const data = await getGenreData(slug)
+  const data = getGenreData(slug)
 
-  if (!data) {
+  if (Object.hasOwn(legacy, slug)) {
+    const { data: tools } = await supabase
+      .from('games_cache')
+      .select('appid,name')
+      .contains('genres', [legacy[slug]])
+      .order('name')
+      .limit(20)
     return (
-      <main className={styles.page}>
+      <main className={styles.page} id="main-content">
         <div className={styles.inner}>
-          <p className={styles.notFound}>장르를 찾을 수 없습니다.</p>
-          <Link href="/genre" className={styles.ctaLink}>← 장르 목록으로</Link>
+          <h1 className={styles.title}>{legacy[slug]} · Steam 도구 목록</h1>
+          <p className={styles.definition}>
+            기존에 분류한 소프트웨어 목록입니다. <Link href="/genre">멀티게임 장르별 탐색 →</Link>
+          </p>
+          <ul className={styles.gameGrid}>
+            {tools?.map((t) => (
+              <li key={t.appid}>
+                <a className={styles.gameCard} href={'https://store.steampowered.com/app/' + t.appid + '/'}>
+                  {t.name} ↗
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </main>
     )
   }
+  if (!data) notFound()
 
   const { genreName, games } = data
 
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://guildeline.com'
-  const dateModified = new Date().toISOString()
-  const top3Names = games.slice(0, 3).map(g => g.name).join(', ')
+
+  const top3Names = games
+    .slice(0, 3)
+    .map((g) => g.name)
+    .join(', ')
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'ItemList',
-        name: `최고의 ${genreName} 게임 20선`,
-        dateModified,
+        name: `스팀 ${genreName} 멀티게임 추천 ${games.length}선`,
+        numberOfItems: games.length,
         itemListElement: games.map((game, i) => ({
           '@type': 'ListItem',
           position: i + 1,
@@ -163,24 +128,23 @@ export default async function GenreSlugPage({
   }
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} id="main-content">
       <div className={styles.inner}>
         <JsonLd data={jsonLd} />
 
         <Breadcrumb
-          items={[
-            { label: '홈', href: '/' },
-            { label: '장르', href: '/genre' },
-            { label: genreName },
-          ]}
+          items={[{ label: '홈', href: '/' }, { label: '장르', href: '/genre' }, { label: genreName }]}
         />
 
-        <h1 className={styles.title}>최고의 {genreName} 게임 추천</h1>
+        <h1 className={styles.title}>
+          스팀 {genreName} 멀티게임 추천 {games.length}선
+        </h1>
 
         {/* Definition block — AI SEO (C12) */}
         {games.length > 0 && (
           <p className={styles.definition}>
-            {genreName} 게임은 Steam에서 많은 플레이어가 즐기는 장르입니다. 대표작으로는 {top3Names}이 있으며, {genreName} 특유의 게임플레이를 찾는 플레이어에게 추천합니다.
+            {top3Names} 등 {genreName} 장르에서 멀티플레이 태그의 비중과 태그 참여도를 함께 반영해 골랐어요.
+            제목을 누르면 비슷한 게임과 함께할 파티를 확인할 수 있어요.
           </p>
         )}
 
@@ -193,13 +157,11 @@ export default async function GenreSlugPage({
                 const topTags = game.tags ? getTopTags(game.tags, 3) : []
                 return (
                   <li key={game.appid}>
-                    <Link href={`/games/${game.appid}`} className={styles.gameCard}>
+                    <Link prefetch={false} href={`/games/${game.appid}`} className={styles.gameCard}>
                       <span className={styles.rank}>{i + 1}</span>
                       <span className={styles.cardBody}>
                         <span className={styles.gameName}>{game.name}</span>
-                        {topTags.length > 0 && (
-                          <span className={styles.gameTags}>{topTags.join(' · ')}</span>
-                        )}
+                        {topTags.length > 0 && <span className={styles.gameTags}>{topTags.join(' · ')}</span>}
                       </span>
                     </Link>
                   </li>
@@ -213,7 +175,7 @@ export default async function GenreSlugPage({
                   const topTags = game.tags ? getTopTags(game.tags, 3) : []
                   return (
                     <li key={game.appid}>
-                      <Link href={`/games/${game.appid}`} className={styles.gameCard}>
+                      <Link prefetch={false} href={`/games/${game.appid}`} className={styles.gameCard}>
                         <span className={styles.rank}>{i + 11}</span>
                         <span className={styles.cardBody}>
                           <span className={styles.gameName}>{game.name}</span>
@@ -230,20 +192,20 @@ export default async function GenreSlugPage({
           </>
         )}
 
-        {/* Community placeholder — D-series hook */}
         <section className={styles.communitySection} aria-labelledby="community-heading">
           <h2 id="community-heading" className={styles.sectionTitle}>
             {genreName} 게임을 좋아하는 유저들
           </h2>
           <p className={styles.communityPlaceholder}>
-            커뮤니티 기능은 곧 출시됩니다. 비슷한 취향을 가진 유저들과 함께할 수 있어요.
+            <Link href="/community">모집 중인 파티 보기 →</Link> ·{' '}
+            <Link href="/community?tab=reviews">멀티플레이 후기 읽기 →</Link>
           </p>
         </section>
 
         {/* CTA */}
         <div className={styles.ctaSection}>
-          <Link href="/" className={styles.ctaLink}>
-            내 취향에 맞는 {genreName} 게임 찾기 →
+          <Link href="/tonight" className={styles.ctaLink}>
+            모임 인원으로 다시 추천받기 →
           </Link>
         </div>
       </div>

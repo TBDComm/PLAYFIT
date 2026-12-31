@@ -1,363 +1,321 @@
 import { notFound } from 'next/navigation'
-import {isAppId} from '@/lib/community'
 import { cache } from 'react'
-import { createClient } from '@supabase/supabase-js'
-import Link from 'next/link'
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import Image from 'next/image'
+import { isAppId } from '@/lib/community'
+import { supabase, serviceSupabase } from '@/lib/supabase'
+import { collections, displayTitle, featured, genreNames, genreSlug, voteLink } from '@/lib/discovery'
+import { cachedGame, compareGames, topTags, type GameRow } from '@/lib/search-catalog'
 import Breadcrumb from '@/app/components/Breadcrumb'
 import JsonLd from '@/app/components/JsonLd'
 import CommentsSection from './CommentsSection'
 import styles from './page.module.css'
 
 export const runtime = 'edge'
-export const dynamicParams = true
-export const revalidate = 86400
+const base = process.env.NEXT_PUBLIC_BASE_URL || 'https://guildeline.com'
+const image = (id: string, type = 'header') =>
+  'https://cdn.akamai.steamstatic.com/steam/apps/' + id + '/' + type + '.jpg'
 
-// ── Helpers ─────────────────────────────────────────────────────────────────
-
-function toSlug(genre: string): string {
-  return genre.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
-}
-
-function getTopTags(tags: Record<string, number>, n: number): string[] {
-  return Object.entries(tags)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, n)
-    .map(([tag]) => tag)
-}
-
-function createSupabase() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
-}
-
-// ── Steam CDN ────────────────────────────────────────────────────────────────
-
-function steamHero(appid: string) {
-  return `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/library_hero.jpg`
-}
-function steamPortrait(appid: string) {
-  return `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/library_600x900.jpg`
-}
-function steamHeader(appid: string) {
-  return `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/header.jpg`
-}
-
-// ── Types ────────────────────────────────────────────────────────────────────
-
-interface GameRow {
-  appid: string
-  name: string
-  tags: Record<string, number> | null
-  genres: string[] | null
-}
-
-interface SimilarGame {
-  appid: string
-  name: string
-  tags: Record<string, number> | null
-  score: number
-}
-
-// ── Data fetching (React.cache deduplicates between generateMetadata + page) ─
-
-const getGame = cache(async (appid: string): Promise<GameRow | null> => {
-  const supabase = createSupabase()
-  if(!isAppId(appid))return null
-  const { data,error } = await supabase
-    .from('games_cache')
-    .select('appid, name, tags, genres')
-    .eq('appid', appid)
-    .maybeSingle()
-  if(error)throw new Error('Game lookup unavailable')
-  return data as GameRow | null
+const loadGame = cache(async (id: string) => {
+  if (!isAppId(id)) return null
+  const [cached, night] = await Promise.all([
+    supabase
+      .from('games_cache')
+      .select('appid,name,tags,genres')
+      .eq('appid', id)
+      .abortSignal(AbortSignal.timeout(3000))
+      .maybeSingle(),
+    serviceSupabase
+      .from('tonight_games')
+      .select('title,minimum,maximum,channel,free,coop,pvp')
+      .eq('id', Number(id))
+      .abortSignal(AbortSignal.timeout(3000))
+      .maybeSingle(),
+  ])
+  const facts = night.data
+  const game: GameRow | null =
+    cached.data ??
+    cachedGame(id) ??
+    (facts?.title ? { appid: id, name: facts.title, tags: null, genres: null } : null)
+  if (!game) {
+    if (cached.error || night.error) throw Error('Game lookup temporarily unavailable')
+    return null
+  }
+  const note = featured.get(id)
+  const guides = collections.filter((c) => c.ids.includes(Number(id)))
+  const related = compareGames(game)
+  const similar = related.length
+    ? related
+    : [...new Set(guides.flatMap((c) => c.ids))]
+        .filter((n) => String(n) !== id)
+        .slice(0, 10)
+        .map((n) => ({
+          appid: String(n),
+          name: featured.get(String(n))!.title,
+          reasons: guides.filter((c) => c.ids.includes(n)).map((c) => c.label),
+        }))
+  const title = displayTitle(id, game.name)
+  const titleText = title + (similar.length ? ' 비슷한 게임 추천' : ' 멀티플레이 정보')
+  const tags = topTags(game.tags)
+  const description = [
+    title + ' 플레이 가이드.',
+    note?.plan,
+    similar.length
+      ? similar
+          .slice(0, 3)
+          .map((g) => g.name)
+          .join(', ') +
+        ' 등 함께 비교할 게임 ' +
+        similar.length +
+        '개를 확인하세요.'
+      : '',
+    '친구와 투표하고 파티와 실제 플레이 후기를 찾아보세요.',
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const play = [
+    note?.range ?? (facts?.minimum && facts?.maximum ? facts.minimum + '~' + facts.maximum + '인' : null),
+    facts?.channel,
+    note?.mode ?? (facts?.coop ? '협동' : facts?.pvp ? '대결' : null),
+    facts?.free || note?.free ? '기본 무료' : note || facts ? '가격은 Steam에서 확인' : null,
+  ].filter(Boolean)
+  return {
+    game,
+    note,
+    guides,
+    similar,
+    title,
+    titleText,
+    description,
+    tags,
+    play,
+    byTags: related.length > 0,
+  }
 })
 
-async function getSimilarGames(
-  appid: string,
-  tags: Record<string, number>
-): Promise<SimilarGame[]> {
-  const maxVal = Math.max(...Object.values(tags))
-  if (maxVal <= 0) return []
-
-  const tagProfile: Record<string, number> = {}
-  for (const [tag, val] of Object.entries(tags)) {
-    tagProfile[tag] = val / maxVal
-  }
-
-  const supabase = createSupabase()
-  const { data } = await supabase.rpc('score_candidates', {
-    p_tag_profile: tagProfile,
-    p_user_tag_weights: {},
-    p_owned_appids: [appid],
-    p_limit: 10,
-  })
-  return (data as SimilarGame[]) ?? []
-}
-
-// ── Metadata ─────────────────────────────────────────────────────────────────
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ appid: string }>
-}): Promise<Metadata> {
+type Props = { params: Promise<{ appid: string }> }
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { appid } = await params
-  const game = await getGame(appid)
-
-  if (!game) {
-    return { title: '게임을 찾을 수 없습니다 | Guildeline', robots: { index: false } }
-  }
-
-  const hasTags = game.tags && Object.keys(game.tags).length > 0
-  const headerUrl = steamHeader(appid)
-
-  const topTags = hasTags ? getTopTags(game.tags!, 3) : []
-  const tagPart = topTags.length > 0 ? ` ${topTags.join(', ')} 태그 기반으로 TOP 10을 선정했습니다.` : ''
-
+  const data = await loadGame(appid)
+  if (!data)
+    return {
+      title: '게임을 찾을 수 없습니다 | Guildeline',
+      robots: { index: false },
+      alternates: { canonical: null },
+    }
+  const title = data.titleText + ' | Guildeline',
+    description = data.description,
+    url = '/games/' + appid
   return {
-    title: `${game.name} 비슷한 게임 추천 | Guildeline`,
-    description: `${game.name}과 비슷한 게임 추천.${tagPart} Guildeline에서 취향 맞는 게임을 찾아보세요.`,
-    alternates: { canonical: `/games/${appid}` },
-    openGraph: { images: [{ url: headerUrl, width: 460, height: 215 }] },
-    ...(!hasTags ? { robots: { index: false } } : {}),
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, images: [image(appid)] },
+    twitter: { card: 'summary_large_image', title, description, images: [image(appid)] },
+    ...(!data.note && (data.tags.length < 4 || !data.similar.length) ? { robots: { index: false } } : {}),
   }
 }
 
-// ── Page ─────────────────────────────────────────────────────────────────────
+async function readRatings(id: string) {
+  const { data } = await serviceSupabase
+    .rpc('community_feed', { p_uid: null, p_game: Number(id), p_room: null, p_mine: false })
+    .abortSignal(AbortSignal.timeout(2000))
+  return data?.stats as { average: number | null; count: number } | undefined
+}
 
-export default async function GamePage({
-  params,
-}: {
-  params: Promise<{ appid: string }>
-}) {
+export default async function GamePage({ params }: Props) {
   const { appid } = await params
-  const game = await getGame(appid)
-
-  if (!game) notFound()
-
-  const hasTags = game.tags && Object.keys(game.tags).length > 0
-
-  // Thin content guard — noindex rendered without data
-  if (!hasTags) {
-    return (
-      <main id="main-content" className={styles.page}>
-        <div className={styles.inner}>
-          <Breadcrumb
-            items={[{ label: '홈', href: '/' }, { label: '게임', href: '/genre' }, { label: game.name }]}
-          />
-          <h1 className={styles.title}>{game.name}</h1>
-          <p className={styles.emptyMsg}>이 게임은 아직 태그 데이터가 없어 추천을 제공하기 어렵습니다.</p>
-          <Link href="/" className={styles.ctaLink}>내 플레이 기록으로 추천받기 →</Link>
-        </div>
-      </main>
-    )
-  }
-
-  const tags = game.tags!
-  const topTags = getTopTags(tags, 10)
-  const similarGames = await getSimilarGames(appid, tags)
-  const storeUrl = `https://store.steampowered.com/app/${appid}`
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://guildeline.com'
-  const dateModified = new Date().toISOString()
-
+  const data = await loadGame(appid)
+  if (!data) notFound()
+  const { game, note, guides, similar, title, titleText, tags, play, byTags } = data
+  const stats = await readRatings(appid)
+  const room = '/community?game=' + appid
+  const store = 'https://store.steampowered.com/app/' + appid + '/'
+  const genres = [
+    ...new Set(
+      (game.genres ?? [])
+        .map((g) => Object.keys(genreNames).find((n) => genreSlug(n) === genreSlug(g)))
+        .filter((g): g is string => !!g),
+    ),
+  ]
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'VideoGame',
         name: game.name,
-        applicationCategory: 'Game',
-        url: storeUrl,
-        image: steamHeader(appid),
-        dateModified,
-        ...(game.genres?.length ? { genre: game.genres } : {}),
+        url: base + '/games/' + appid,
+        sameAs: store,
+        image: image(appid),
+        genre: genres,
+        ...(stats?.count && stats.average
+          ? {
+              aggregateRating: {
+                '@type': 'AggregateRating',
+                ratingValue: stats.average,
+                ratingCount: stats.count,
+                bestRating: 5,
+              },
+            }
+          : {}),
       },
-      {
-        '@type': 'FAQPage',
-        mainEntity: [
-          {
-            '@type': 'Question',
-            name: `${game.name}과 비슷한 게임은?`,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: similarGames.length > 0
-                ? `${game.name}과 태그가 유사한 게임으로 ${similarGames.slice(0, 3).map(g => g.name).join(', ')}을 추천합니다. Guildeline에서 태그 기반으로 선정한 TOP 10 목록을 확인하세요.`
-                : `${game.name}의 태그 데이터를 분석해 비슷한 게임을 찾아보세요.`,
+      ...(similar.length
+        ? [
+            {
+              '@type': 'ItemList',
+              name: titleText,
+              numberOfItems: similar.length,
+              itemListElement: similar.map((g, i) => ({
+                '@type': 'ListItem',
+                position: i + 1,
+                name: g.name,
+                url: base + '/games/' + g.appid,
+              })),
             },
-          },
-          {
-            '@type': 'Question',
-            name: `${game.name}은 어떤 태그를 가지고 있나요?`,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: `${game.name}의 주요 태그는 ${topTags.slice(0, 5).join(', ')}입니다.`,
-            },
-          },
-        ],
-      },
+          ]
+        : []),
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: '홈', item: baseUrl },
-          { '@type': 'ListItem', position: 2, name: '게임', item: `${baseUrl}/genre` },
-          { '@type': 'ListItem', position: 3, name: game.name },
+          { '@type': 'ListItem', position: 1, name: '홈', item: base },
+          { '@type': 'ListItem', position: 2, name: '게임', item: base + '/genre' },
+          { '@type': 'ListItem', position: 3, name: title },
         ],
       },
     ],
   }
-
   return (
-    <main className={styles.page}>
+    <main className={styles.page} id="main-content">
       <JsonLd data={jsonLd} />
-
-      {/* ── Hero ──────────────────────────────────────────────────────────── */}
       <div className={styles.hero}>
-        {/* Blurred background art */}
         <div className={styles.heroBgWrap} aria-hidden="true">
-          <img
-            src={steamHero(appid)}
+          <Image
+            unoptimized
+            width={1920}
+            height={620}
+            src={image(appid, 'library_hero')}
             alt=""
             className={styles.heroBg}
           />
         </div>
-
         <div className={styles.heroInner}>
           <Breadcrumb
-            items={[
-              { label: '홈', href: '/' },
-              { label: '게임', href: '/genre' },
-              { label: game.name },
-            ]}
+            items={[{ label: '홈', href: '/' }, { label: '게임', href: '/genre' }, { label: game.name }]}
           />
-
           <div className={styles.heroLayout}>
-            {/* Portrait cover card */}
             <div className={styles.heroCoverWrap}>
-              <img
-                src={steamPortrait(appid)}
-                alt={`${game.name} cover`}
+              <Image
+                unoptimized
+                src={image(appid, 'library_600x900')}
+                alt=""
                 className={styles.heroCover}
                 width={180}
                 height={270}
               />
             </div>
-
-            {/* Game info */}
             <div className={styles.heroInfo}>
-              <h1 className={styles.heroTitle}>{game.name} — 비슷한 게임 추천</h1>
-
-              {game.genres && game.genres.length > 0 && (
-                <div className={styles.genreRow} aria-label="장르">
-                  {game.genres.map((g) => (
-                    <Link key={g} href={`/genre/${toSlug(g)}`} className={styles.genreChip}>
-                      {g}
-                    </Link>
-                  ))}
-                </div>
-              )}
-
-              <div className={styles.heroTagRow} aria-label="태그">
-                {topTags.slice(0, 5).map((tag) => (
-                  <span key={tag} className={styles.heroTag}>{tag}</span>
+              <h1 className={styles.heroTitle}>{titleText}</h1>
+              <div className={styles.genreRow}>
+                {genres.map((g) => (
+                  <Link key={g} href={'/genre/' + genreSlug(g)} className={styles.genreChip}>
+                    {genreNames[g]}
+                  </Link>
                 ))}
               </div>
-
-              <a
-                href={storeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.steamBtn}
-              >
+              <div className={styles.heroTagRow}>
+                {(play.length ? play : tags.slice(0, 4)).map((label, i) => (
+                  <span key={i} className={styles.heroTag}>
+                    {label}
+                  </span>
+                ))}
+              </div>
+              <a href={store} target="_blank" rel="noopener noreferrer" className={styles.steamBtn}>
                 Steam에서 보기 →
               </a>
             </div>
           </div>
         </div>
       </div>
-
-      {/* ── Content ───────────────────────────────────────────────────────── */}
       <div className={styles.inner}>
-
-        {/* Tags */}
-        <section className={styles.section} aria-labelledby="tags-heading">
-          <h2 id="tags-heading" className={styles.sectionTitle}>태그</h2>
-          <ul className={styles.tagList}>
-            {topTags.map((tag) => (
-              <li key={tag} className={styles.tagChip}>{tag}</li>
-            ))}
-          </ul>
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>{note?.plan ?? '함께할 사람 찾기'}</h2>
+          {note && <p className={styles.advice}>{note.note}</p>}
+          <div className={styles.actions}>
+            <Link href={room}>파티 찾기 · 방 만들기</Link>
+            <Link href={room + '&tab=reviews'}>
+              {stats?.count && stats.average
+                ? '★ ' + stats.average.toFixed(1) + ' / 5 · ' + stats.count + '명'
+                : '멀티플레이 후기'}{' '}
+              보기
+            </Link>
+            <Link href={voteLink([appid, ...similar.slice(0, 3).map((g) => g.appid)])}>
+              투표 후보로 담기 →
+            </Link>
+          </div>
         </section>
-
-        {/* Similar games */}
-        <section className={styles.section} aria-labelledby="similar-heading">
-          <h2 id="similar-heading" className={styles.sectionTitle}>이 게임과 비슷한 게임 TOP 10</h2>
-          {similarGames.length === 0 ? (
-            <p className={styles.emptyMsg}>비슷한 게임을 찾지 못했습니다.</p>
-          ) : (
+        {similar.length > 0 ? (
+          <section className={styles.section} aria-labelledby="similar-heading">
+            <h2 id="similar-heading" className={styles.sectionTitle}>
+              {game.name} 비슷한 게임 {similar.length}개
+            </h2>
+            <p className={styles.advice}>
+              {byTags
+                ? '두 게임에서 공통으로 두드러지는 태그를 비교했어요. 카드 아래에 겹치는 태그를 표시했어요.'
+                : '같은 모임 조건으로 가이드에서 함께 고른 게임이에요.'}
+            </p>
             <ul className={styles.gameGrid}>
-              {similarGames.map((sg) => {
-                const sgTopTags = sg.tags ? getTopTags(sg.tags, 3) : []
-                return (
-                  <li key={sg.appid}>
-                    <Link href={`/games/${sg.appid}`} className={styles.gameCard}>
-                      <div className={styles.gameCardImg}>
-                        <img
-                          src={steamHeader(sg.appid)}
-                          alt={sg.name}
-                          className={styles.gameThumb}
-                          width={460}
-                          height={215}
-                          loading="lazy"
-                        />
-                      </div>
-                      <div className={styles.gameCardBody}>
-                        <span className={styles.gameName}>{sg.name}</span>
-                        {sgTopTags.length > 0 && (
-                          <span className={styles.gameTags}>{sgTopTags.join(' · ')}</span>
-                        )}
-                      </div>
-                    </Link>
-                  </li>
-                )
-              })}
+              {similar.map((g) => (
+                <li key={g.appid}>
+                  <Link href={'/games/' + g.appid} prefetch={false} className={styles.gameCard}>
+                    <div className={styles.gameCardImg}>
+                      <Image
+                        unoptimized
+                        src={image(g.appid)}
+                        alt=""
+                        className={styles.gameThumb}
+                        width={460}
+                        height={215}
+                        loading="lazy"
+                      />
+                    </div>
+                    <div className={styles.gameCardBody}>
+                      <span className={styles.gameName}>{g.name}</span>
+                      <span className={styles.gameTags}>{g.reasons.join(' · ')}</span>
+                    </div>
+                  </Link>
+                </li>
+              ))}
             </ul>
-          )}
-        </section>
-
-        {/* FAQ block — AI SEO (C12) */}
-        {similarGames.length > 0 && (
-          <section className={styles.faqSection} aria-labelledby="faq-heading">
-            <h2 id="faq-heading" className={styles.sectionTitle}>자주 묻는 질문</h2>
-            <dl className={styles.faqList}>
-              <div className={styles.faqItem}>
-                <dt className={styles.faqQ}>{game.name}과 비슷한 게임은?</dt>
-                <dd className={styles.faqA}>
-                  태그 기반으로 {similarGames.slice(0, 3).map(g => g.name).join(', ')}을 추천합니다. 아래 목록에서 더 많은 추천을 확인하세요.
-                </dd>
-              </div>
-              <div className={styles.faqItem}>
-                <dt className={styles.faqQ}>{game.name}은 어떤 태그를 가지고 있나요?</dt>
-                <dd className={styles.faqA}>
-                  {game.name}의 주요 태그는 {topTags.slice(0, 5).join(', ')}입니다.
-                </dd>
-              </div>
-            </dl>
+          </section>
+        ) : (
+          <p className={styles.advice}>
+            아직 비교에 필요한 태그가 부족해요. <Link href="/tonight">인원과 시간으로 추천받기 →</Link>
+          </p>
+        )}
+        {tags.length > 0 && (
+          <section className={styles.section}>
+            <h2 className={styles.sectionTitle}>{game.name} 주요 태그</h2>
+            <ul className={styles.tagList}>
+              {tags.slice(0, 10).map((t) => (
+                <li key={t} className={styles.tagChip}>
+                  {t}
+                </li>
+              ))}
+            </ul>
           </section>
         )}
-
-
-        {/* 커뮤니티 댓글 — SQ-9~SQ-10 */}
-        <Link href={'/community?tab=reviews&game=' + appid} className={styles.ctaLink}>
-          멀티플레이 평점과 파티 보기 →
-        </Link>
+        <div className={styles.actions}>
+          {guides.map((c) => (
+            <Link key={c.slug} href={'/recommend/' + c.slug}>
+              {c.label} 게임 비교
+            </Link>
+          ))}
+          <Link href="/tonight">오늘 뭐 하지? →</Link>
+        </div>
         <CommentsSection appid={appid} />
-
-        {/* CTA */}
         <div className={styles.ctaSection}>
-          <Link href="/" className={styles.ctaLink}>
+          <Link href="/#recommend-form" className={styles.ctaLink}>
             내 플레이 기록으로 추천받기 →
           </Link>
         </div>
