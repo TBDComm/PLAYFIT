@@ -1,7 +1,7 @@
 .main {
   max-width: 1060px;
   margin: auto;
-  padding: 38px 28px 70px;
+  padding: 72px 28px 70px;
   color: #f2f3f5;
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -99,7 +99,7 @@
 }
 @media (max-width: 720px) {
   .main {
-    padding: 24px 19px 54px;
+    padding: 64px 19px 54px;
   }
   .header,
   .list li {

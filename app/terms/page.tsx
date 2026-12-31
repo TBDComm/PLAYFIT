@@ -1,3 +1,4 @@
+import ContactEmail from '@/app/components/ContactEmail'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import styles from '../legal.module.css'
@@ -68,7 +69,7 @@ export default function TermsPage() {
       <h2>8. 문의</h2>
       <p>
         약관 관련 문의는{' '}
-        <a href="mailto:contact@guildeline.com">contact@guildeline.com</a>로 보내주세요.
+        <ContactEmail />로 보내주세요.
       </p>
     </main>
   )
