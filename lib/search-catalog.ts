@@ -50,6 +50,13 @@ export const getCategories = cache(async (en = false) => {
   const [row] = await readParts(['genres'])
   return categoryRows((row?.payload as Boards) || backupBoards, en)
 })
+function orderedIds(daily: string[]) {
+  return [...new Set([...featured.keys(), ...daily])]
+}
+export const searchIds = cache(async () => {
+  const [part] = await readParts(['ids'])
+  return orderedIds(Array.isArray(part?.payload) && part.payload.length ? part.payload : ids)
+})
 export async function sitemapCatalog() {
   const parts = await readParts(['ids', 'genres'])
   const gameIds = parts.find((row) => row.part === 'ids')
@@ -63,7 +70,7 @@ export async function sitemapCatalog() {
   return {
     source: live ? 'daily' : 'backup',
     refreshedAt: live ? gameIds.refreshed_at : stamp,
-    searchIds: [...new Set([...featured.keys(), ...(live ? (gameIds.payload as string[]) : ids)])],
+    searchIds: orderedIds(live ? (gameIds.payload as string[]) : ids),
     categories: categoryRows(live ? (boards.payload as Boards) : backupBoards),
   }
 }
@@ -104,6 +111,15 @@ export async function compareGames(game: GameRow) {
         appid: id,
         name: other.name,
         reasons: shared.sort((a, b) => value(b) - value(a)).slice(0, 3),
+        different: [...profile.keys()]
+          .filter(
+            (t) =>
+              !weights.has(t) &&
+              !/^(Indie|Action|Casual|Adventure|Singleplayer|Free to Play|Early Access|Multiplayer)$/i.test(
+                t,
+              ),
+          )
+          .slice(0, 2),
         score: shared.reduce((sum, t) => sum + value(t), 0),
       }
     })

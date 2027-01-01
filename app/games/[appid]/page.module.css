@@ -628,3 +628,27 @@
 .actions a {border-radius:9px;border:1px solid #34343c;padding:12px 15px;color:#ebedf2;font-size:.91rem;text-decoration:none}
 .actions a:last-child,.actions a:hover {color:var(--accent);border-color:var(--accent)}
 .heroTitle {overflow-wrap:anywhere}
+
+.summary {font-size:.98rem;line-height:1.72;margin:0 0 20px;color:#e4e8eb;word-break:keep-all;overflow-wrap:anywhere}
+.picks {margin:0 0 42px}
+.picks h2{margin:0 0 12px;font-size:clamp(1.2rem,3vw,1.55rem);letter-spacing:-.03em;word-break:keep-all}
+.picks ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0;list-style:none}
+.picks a{display:block;overflow:hidden;height:100%;text-decoration:none;color:inherit;border:1px solid #30323c;border-radius:14px;background:#14161d}
+.picks a:hover,.picks a:focus-visible{border-color:var(--accent)}
+.picks img{display:block;width:100%;height:auto;aspect-ratio:460/215;object-fit:cover;background:#23252a}
+.picks li div{padding:18px}
+.picks span,.gameTags b{font-size:.77rem;letter-spacing:.01em;color:var(--accent);font-weight:600}
+.picks h3{margin:5px 0 11px;font-size:1.14rem;letter-spacing:-.02em}
+.picks li p{font-size:.92rem;line-height:1.73;color:#c7cbd7;word-break:keep-all;overflow-wrap:anywhere}
+.gameTags{line-height:1.45;overflow-wrap:anywhere}
+.gameTags b{display:inline-block;min-width:3.2em}
+.gameTags + .gameTags b{color:#adb8ff}
+@media(max-width:690px){
+ .picks ol{grid-template-columns:minmax(0,1fr)}
+ .picks li div{padding:14px 16px 18px}
+ .picks a{display:block}
+ .picks h3{font-size:1.07rem}
+ .picks img{float:right;max-width:35%;margin:14px 16px 8px 10px;border-radius:7px}
+ .picks li p{clear:both}
+ .summary{font-size:.9rem}
+}

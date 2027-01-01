@@ -1,3 +1,4 @@
+import { pagesFor, catalogPath } from '@/lib/catalog-pages'
 import { MetadataRoute } from 'next'
 import { sitemapCatalog } from '@/lib/search-catalog'
 import { collections } from '@/lib/discovery'
@@ -34,6 +35,7 @@ export async function GET() {
     ...staticRoutes,
     ...collections.map(({ slug }) => ({ url: baseUrl + '/recommend/' + slug })),
     ...categories.map(({ slug }) => ({ url: baseUrl + '/genre/' + slug })),
+    ...Array.from({ length: pagesFor(searchIds.length) }, (_, i) => ({ url: baseUrl + catalogPath(i + 1) })),
     ...searchIds.map((id) => ({ url: baseUrl + '/games/' + id })),
   ]
   const translated: MetadataRoute.Sitemap = routes.map(({ url }) => ({

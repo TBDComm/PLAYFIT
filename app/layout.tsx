@@ -63,7 +63,20 @@ export default function RootLayout({
     // color-scheme: dark is declared in globals.css
     <Document className={spaceGrotesk.variable}>
       <head>
-        <link rel="alternate" type="application/rss+xml" title="Guildeline 게임 가이드" href="/rss" />
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          hrefLang="ko"
+          title="Guildeline 게임 가이드"
+          href="/rss"
+        />
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          hrefLang="en"
+          title="Guildeline Multiplayer Game Guides"
+          href="/en/rss"
+        />
         <link rel="preconnect" href="https://cdn.akamai.steamstatic.com" />
       </head>
       <body>

@@ -16,7 +16,7 @@ assert.equal(urls.size, paths.length, 'Duplicate sitemap URLs')
 const guides = paths.filter((p) => p.startsWith('/recommend/'))
 const genres = paths.filter((p) => p.startsWith('/genre/'))
 assert.ok(guides.length >= 7 && genres.length >= 10)
-const games = paths.filter((p) => p.startsWith('/games/'))
+const games = paths.filter((p) => /^\/games\/\d+$/.test(p))
 assert.ok(games.length > 1000)
 const test = new Set([
   ...guides,

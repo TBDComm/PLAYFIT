@@ -74,6 +74,11 @@ export function localized(en: boolean) {
               : '멀티플레이 태그가 뚜렷한 게임을 장르별로 모았어요. 숫자는 각 장르에서 찾은 게임 수예요.'}
           </p>
 
+          <p className={styles.desc}>
+            <Link href="/games" style={{ color: 'var(--accent)' }}>
+              {en ? 'Browse the multiplayer catalog' : '스팀 멀티게임 목록 보기'} →
+            </Link>
+          </p>
           {genres.length === 0 ? (
             <p className={styles.empty}>{en ? 'Loading genres…' : '장르 데이터를 불러오는 중입니다.'}</p>
           ) : (

@@ -14,6 +14,7 @@ export default function DiscoverLinks({ article, omit }: { article?: string; omi
     <section className={s.section}>
       <h2>{en ? 'Steam games to play with friends' : '친구와 할 스팀 게임 찾기'}</h2>
       <div className={s.topics}>
+        <Link href="/games">{en ? 'Browse multiplayer games' : '멀티게임 목록 보기'} →</Link>
         {options.map((c) => (
           <Link key={c.slug} href={'/recommend/' + c.slug}>
             {c.label}
@@ -32,6 +33,14 @@ export default function DiscoverLinks({ article, omit }: { article?: string; omi
                 {g.title}
               </Link>
             ))}
+        </div>
+      )}
+      {!article && !omit && (
+        <div className={s.more}>
+          <strong>{en ? 'Find alternatives' : '비슷한 게임 찾기'}</strong>
+          <Link href="/games/252490">{en ? 'Alternatives to Rust' : '러스트 같은 게임'}</Link>
+          <Link href="/games/105600">{en ? 'Games like Terraria' : '테라리아 비슷한 게임'}</Link>
+          <Link href="/games/108600">{en ? 'Games like Project Zomboid' : '좀보이드 같은 게임'}</Link>
         </div>
       )}
     </section>

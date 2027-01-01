@@ -1,3 +1,4 @@
+import { alternatives } from '@/lib/alternatives'
 import { optionLabel } from '@/lib/locale'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
@@ -51,7 +52,8 @@ export function localized(en: boolean) {
     const note = featured.get(id)
     const guides = collections.filter((c) => c.ids.includes(Number(id)))
     const related = await compareGames(game)
-    const similar = related.length
+    const editorial = alternatives(id, en)
+    const matched = related.length
       ? related
       : [...new Set(guides.flatMap((c) => c.ids))]
           .filter((n) => String(n) !== id)
@@ -59,37 +61,43 @@ export function localized(en: boolean) {
           .map((n) => ({
             appid: String(n),
             name: featured.get(String(n))!.title,
+            different: [] as string[],
             reasons: guides.filter((c) => c.ids.includes(n)).map((c) => c.label),
           }))
+    const extra = editorial?.picks ?? []
+    const similar = [
+      ...extra.map(({ appid, name, focus }) => ({
+        appid,
+        name,
+        reasons: [focus],
+        different: [] as string[],
+      })),
+      ...matched.filter((g) => !extra.some((p) => p.appid === g.appid)),
+    ].slice(0, 10)
     const title = en ? note?.title || facts?.alias || game.name : displayTitle(id, game.name)
     const titleText =
-      title +
+      editorial?.title ??
       (similar.length
         ? en
-          ? ' & similar games'
-          : ' 비슷한 게임 추천'
-        : en
-          ? ' multiplayer guide'
-          : ' 멀티플레이 정보')
+          ? `Games like ${title} on Steam`
+          : `${title} 비슷한 게임 추천`
+        : title + (en ? ' on Steam' : ' 스팀 게임 정보'))
     const tags = topTags(game.tags)
-    const description = [
-      title + (en ? ' play guide.' : ' 플레이 가이드.'),
-      note?.plan,
-      similar.length
-        ? similar
-            .slice(0, 3)
-            .map((g) => g.name)
-            .join(', ') +
-          (en ? ' and more. Games to compare · ' : ' 등 함께 비교할 게임 ') +
-          similar.length +
-          (en ? '.' : '개를 확인하세요.')
-        : '',
-      en
-        ? 'Vote with friends, find a party and read player reviews.'
-        : '친구와 투표하고 파티와 실제 플레이 후기를 찾아보세요.',
-    ]
-      .filter(Boolean)
-      .join(' ')
+    const first = similar[0]
+    const relatedNames = similar
+      .slice(0, 3)
+      .map((g) => g.name)
+      .join(', ')
+    const features = first?.reasons.join(' · ')
+    const description =
+      editorial?.summary ??
+      (first
+        ? en
+          ? `Compare ${title} with ${relatedNames}. Explore shared features such as ${features}, find teammates and start a poll.`
+          : `${title} 팬을 위한 비슷한 스팀 게임 ${similar.length}개를 비교하세요. ${relatedNames} 등의 공통점과 차이, 파티 모집과 후기를 확인할 수 있어요.`
+        : en
+          ? `Explore ${title} on Steam. Read player comments and compare tags with friends.`
+          : `${title}의 스팀 태그와 이용자 댓글을 확인하고 친구들과 플레이할 게임을 고르세요.`)
     const play = [
       note?.range ??
         (facts?.minimum && facts?.maximum
@@ -118,6 +126,7 @@ export function localized(en: boolean) {
       tags,
       play,
       byTags: related.length > 0,
+      editorial,
     }
   })
 
@@ -155,7 +164,8 @@ export function localized(en: boolean) {
     const { appid } = await params
     const data = await loadGame(appid)
     if (!data) notFound()
-    const { game, note, guides, similar, title, titleText, tags, play, byTags } = data
+    const { game, note, guides, similar, title, titleText, tags, play, byTags, editorial } = data
+    const otherGames = similar.slice(editorial?.picks.length ?? 0)
     const stats = await readRatings(appid)
     const room = '/community?game=' + appid
     const store = 'https://store.steampowered.com/app/' + appid + '/'
@@ -172,6 +182,7 @@ export function localized(en: boolean) {
         {
           '@type': 'VideoGame',
           name: game.name,
+          description: data.description,
           url: base + '/games/' + appid,
           sameAs: store,
           image: image(appid),
@@ -206,7 +217,7 @@ export function localized(en: boolean) {
           '@type': 'BreadcrumbList',
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: en ? 'Home' : '홈', item: base },
-            { '@type': 'ListItem', position: 2, name: en ? 'Game' : '게임', item: base + '/genre' },
+            { '@type': 'ListItem', position: 2, name: en ? 'Games' : '게임', item: base + '/games' },
             { '@type': 'ListItem', position: 3, name: title },
           ],
         },
@@ -230,7 +241,7 @@ export function localized(en: boolean) {
             <Breadcrumb
               items={[
                 { label: en ? 'Home' : '홈', href: '/' },
-                { label: en ? 'Game' : '게임', href: '/genre' },
+                { label: en ? 'Games' : '게임', href: '/games' },
                 { label: game.name },
               ]}
             />
@@ -247,6 +258,7 @@ export function localized(en: boolean) {
               </div>
               <div className={styles.heroInfo}>
                 <h1 className={styles.heroTitle}>{titleText}</h1>
+                {editorial && <p className={styles.summary}>{editorial.summary}</p>}
                 <div className={styles.genreRow}>
                   {genres.map((g) => (
                     <Link key={g} href={'/genre/' + genreSlug(g)} className={styles.genreChip}>
@@ -284,29 +296,70 @@ export function localized(en: boolean) {
                     : '멀티플레이 후기'}{' '}
                 {en ? '→' : '보기'}
               </Link>
-              <Link href={voteLink([appid, ...similar.slice(0, 3).map((g) => g.appid)])}>
-                {en ? 'Add to poll →' : '투표 후보로 담기 →'}
+              <Link
+                href={voteLink(
+                  editorial
+                    ? editorial.picks.map((p) => p.appid)
+                    : [appid, ...similar.slice(0, 3).map((g) => g.appid)],
+                )}
+              >
+                {editorial
+                  ? en
+                    ? 'Vote on these 3 alternatives →'
+                    : '비교한 3개로 투표하기 →'
+                  : en
+                    ? 'Add to poll →'
+                    : '투표 후보로 담기 →'}
               </Link>
             </div>
           </section>
-          {similar.length > 0 ? (
+          {editorial && (
+            <section className={styles.picks} aria-labelledby="shortlist-heading">
+              <h2 id="shortlist-heading">{editorial.question}</h2>
+              <p className={styles.advice}>{editorial.advice}</p>
+              <ol>
+                {editorial.picks.map((p) => (
+                  <li key={p.appid}>
+                    <Link href={'/games/' + p.appid} prefetch={false}>
+                      <Image
+                        unoptimized
+                        width={460}
+                        height={215}
+                        alt=""
+                        src={image(p.appid)}
+                        loading="lazy"
+                      />
+                      <div>
+                        <span>{p.focus}</span>
+                        <h3>
+                          {p.name} <span aria-hidden>↗</span>
+                        </h3>
+                        <p>{p.comparison}</p>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+          {otherGames.length > 0 ? (
             <section className={styles.section} aria-labelledby="similar-heading">
               <h2 id="similar-heading" className={styles.sectionTitle}>
                 {en
-                  ? `${similar.length} games like ${game.name}`
-                  : `${game.name} 비슷한 게임 ${similar.length}개`}
+                  ? `${otherGames.length} ${editorial ? 'more ' : ''}games like ${game.name}`
+                  : `${game.name} 비슷한 게임 ${otherGames.length}개${editorial ? ' 더 보기' : ''}`}
               </h2>
               <p className={styles.advice}>
                 {byTags
                   ? en
-                    ? 'We compared the most prominent tags for both games. Each card shows the tags they share.'
-                    : '두 게임에서 공통으로 두드러지는 태그를 비교했어요. 카드 아래에 겹치는 태그를 표시했어요.'
+                    ? 'We compare the top 12 tags by vote weight. Look for tags that both games share and ones that only appear in the other game’s top 12.'
+                    : '스팀 태그 상위 12개의 투표 비중을 비교했어요. 두 게임의 공통 태그와 추천작의 상위 12개에만 드는 태그를 구분했어요.'
                   : en
                     ? 'These games suit the same group in our guides.'
                     : '같은 모임 조건으로 가이드에서 함께 고른 게임이에요.'}
               </p>
               <ul className={styles.gameGrid}>
-                {similar.map((g) => (
+                {otherGames.map((g) => (
                   <li key={g.appid}>
                     <Link href={'/games/' + g.appid} prefetch={false} className={styles.gameCard}>
                       <div className={styles.gameCardImg}>
@@ -322,7 +375,14 @@ export function localized(en: boolean) {
                       </div>
                       <div className={styles.gameCardBody}>
                         <span className={styles.gameName}>{g.name}</span>
-                        <span className={styles.gameTags}>{g.reasons.join(' · ')}</span>
+                        <span className={styles.gameTags}>
+                          <b>{en ? 'Shared' : '공통'}</b> {g.reasons.join(' · ')}
+                        </span>
+                        {g.different.length > 0 && (
+                          <span className={styles.gameTags}>
+                            <b>{en ? 'Distinct' : '차이'}</b> {g.different.join(' · ')}
+                          </span>
+                        )}
                       </div>
                     </Link>
                   </li>
@@ -330,12 +390,14 @@ export function localized(en: boolean) {
               </ul>
             </section>
           ) : (
-            <p className={styles.advice}>
-              {en ? 'We need more tags to compare games.' : '아직 비교에 필요한 태그가 부족해요.'}{' '}
-              <Link href="/tonight">
-                {en ? 'Pick by group size and time →' : '인원과 시간으로 추천받기 →'}
-              </Link>
-            </p>
+            !editorial && (
+              <p className={styles.advice}>
+                {en ? 'We need more tags to compare games.' : '아직 비교에 필요한 태그가 부족해요.'}{' '}
+                <Link href="/tonight">
+                  {en ? 'Pick by group size and time →' : '인원과 시간으로 추천받기 →'}
+                </Link>
+              </p>
+            )
           )}
           {tags.length > 0 && (
             <section className={styles.section}>
