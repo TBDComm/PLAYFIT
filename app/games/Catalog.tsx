@@ -1,4 +1,4 @@
-import CatalogArt from './CatalogArt'
+import { CatalogGrid, PageIndex } from './CatalogGrid'
 import { cache } from 'react'
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
@@ -25,10 +25,12 @@ const read = cache(async (segment: string) => {
   const wanted = ids.slice(start, start + perPage)
   const { data, error } = await supabase
     .from('games_cache')
-    .select('appid,name,tags,genres')
+    .select('appid,name,tags')
     .in('appid', wanted)
     .abortSignal(AbortSignal.timeout(4500))
-  const byId = new Map<string, GameRow>((data || []).map((row) => [String(row.appid), row]))
+  const byId = new Map<string, GameRow>(
+    (data || []).map((row) => [String(row.appid), { ...row, genres: null }]),
+  )
   // SQL IN does not retain the catalog order. Restore it after the batched lookup.
   const games = wanted.map((id) => byId.get(id) ?? cachedGame(id)).filter((g): g is GameRow => !!g)
   if (!games.length || (error && games.length < wanted.length))
@@ -178,40 +180,17 @@ export function catalog(en: boolean) {
           </strong>
           {pager(en ? 'Top pagination' : '상단 페이지 이동')}
         </div>
-        <ol className={s.grid} start={start + 1}>
-          {games.map((game, i) => (
-            <li key={game.appid}>
-              <Link href={localPath('/games/' + game.appid, en)} prefetch={false}>
-                <span className={s.art} aria-hidden>
-                  <CatalogArt id={game.appid} />
-                </span>
-                <span className={s.copy}>
-                  <small>{String(start + i + 1).padStart(2, '0')}</small>
-                  <b>{en ? game.name : displayTitle(game.appid, game.name)}</b>
-                  <span>{topTags(game.tags, 3).join(' · ') || 'Steam · ' + game.appid}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ol>
+        <CatalogGrid
+          start={start}
+          en={en}
+          cards={games.map((game) => ({
+            id: game.appid,
+            name: en ? game.name : displayTitle(game.appid, game.name),
+            tags: topTags(game.tags, 3).join(' · ') || 'Steam · ' + game.appid,
+          }))}
+        />
         {pager(en ? 'Bottom pagination' : '하단 페이지 이동')}
-        <details className={s.jump}>
-          <summary>
-            {en ? 'Jump to a page' : '페이지 바로가기'} · {page} / {pages}
-          </summary>
-          <nav aria-label={en ? 'All pages' : '전체 페이지'}>
-            {Array.from({ length: pages }, (_, i) => (
-              <Link
-                key={i}
-                href={url(i + 1)}
-                prefetch={false}
-                aria-current={page === i + 1 ? 'page' : undefined}
-              >
-                {i + 1}
-              </Link>
-            ))}
-          </nav>
-        </details>
+        <PageIndex page={page} pages={pages} en={en} />
       </main>
     )
   }

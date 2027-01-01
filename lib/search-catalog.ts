@@ -53,9 +53,15 @@ export const getCategories = cache(async (en = false) => {
 function orderedIds(daily: string[]) {
   return [...new Set([...featured.keys(), ...daily])]
 }
+// Reuse only public identifiers inside a warm edge worker. Keep the sitemap
+// uncached for verification immediately after the daily catalog refresh.
+let directory: { ids: string[]; expires: number } | undefined
 export const searchIds = cache(async () => {
+  if (directory && Date.now() < directory.expires) return directory.ids
   const [part] = await readParts(['ids'])
-  return orderedIds(Array.isArray(part?.payload) && part.payload.length ? part.payload : ids)
+  if (!Array.isArray(part?.payload) || !part.payload.length) return directory?.ids ?? orderedIds(ids)
+  directory = { ids: orderedIds(part.payload), expires: Date.now() + 120000 }
+  return directory.ids
 })
 export async function sitemapCatalog() {
   const parts = await readParts(['ids', 'genres'])
