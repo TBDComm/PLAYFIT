@@ -21,7 +21,11 @@ export function directoryData({ get, featured, now = Date.now }) {
     recent = new Map()
   async function load(key, ttl, read) {
     const hit = recent.get(key)
-    if (hit && hit.expires > now()) return hit.value
+    if (hit && hit.expires > now()) {
+      recent.delete(key)
+      recent.set(key, hit)
+      return hit.value
+    }
     if (pending.has(key)) return pending.get(key)
     const work = read()
       .then((value) => {

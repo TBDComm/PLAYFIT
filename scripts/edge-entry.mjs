@@ -17,7 +17,7 @@ const data = directoryData({
     if (!key) throw Error('No binding')
     const res = await rawFetch(db.origin + '/rest/v1/' + path, {
       headers: { apikey: key, ...(key.startsWith('ey') ? { authorization: 'Bearer ' + key } : {}) },
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(4000),
     })
     if (!res.ok) throw Error('Directory read failed')
