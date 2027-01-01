@@ -13,6 +13,7 @@ import CommentsSection from './CommentsSection'
 import styles from './page.module.css'
 
 export const runtime = 'edge'
+export const dynamic = 'force-dynamic'
 const base = process.env.NEXT_PUBLIC_BASE_URL || 'https://guildeline.com'
 const image = (id: string, type = 'header') =>
   'https://cdn.akamai.steamstatic.com/steam/apps/' + id + '/' + type + '.jpg'
@@ -44,7 +45,7 @@ const loadGame = cache(async (id: string) => {
   }
   const note = featured.get(id)
   const guides = collections.filter((c) => c.ids.includes(Number(id)))
-  const related = compareGames(game)
+  const related = await compareGames(game)
   const similar = related.length
     ? related
     : [...new Set(guides.flatMap((c) => c.ids))]

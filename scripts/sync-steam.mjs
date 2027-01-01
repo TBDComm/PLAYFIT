@@ -51,12 +51,71 @@ async function page(sync, check) {
     await delay((/\b429\b/.test(reason) ? 65000 : 6000) * 2 ** attempt)
   }
 }
+// Publish only after both Steam lanes have succeeded. Preflight never mutates data.
+async function searchCatalog(check, waitForDeploy = false) {
+  const attempts = waitForDeploy ? 22 : 3
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const token = await identity()
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sync: 'search', check }),
+        redirect: 'error',
+        signal: AbortSignal.timeout(30000),
+      })
+      const data = res.status === 200 ? await res.json() : null
+      if (
+        !data?.search ||
+        data.checkOnly !== check ||
+        !Number.isFinite(Date.parse(data.refreshedAt)) ||
+        (!check && !(Number.isInteger(data.games) && data.games > 0))
+      )
+        throw Error('Search unavailable')
+      return data
+    } catch {
+      if (attempt === attempts) throw Error('Search catalog ' + (check ? 'check' : 'refresh') + ' failed')
+      bearer = ''
+      console.log(waitForDeploy ? 'Waiting for Pages search endpoint' : 'Retrying search catalog')
+      await delay(waitForDeploy ? 30000 : 8000 * attempt)
+    }
+  }
+}
+async function verifyPublished(data) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch('https://guildeline.com/sitemap.xml', {
+        signal: AbortSignal.timeout(18000),
+        redirect: 'error',
+        cache: 'no-store',
+      })
+      const version = Date.parse(res.headers.get('x-search-updated-at'))
+      const xml = await res.text()
+      const gameCount = (xml.match(/<loc>https:\/\/guildeline\.com\/games\/[0-9]+<\/loc>/g) || []).length
+      if (
+        res.ok &&
+        res.headers.get('x-search-catalog') === 'daily' &&
+        version === Date.parse(data.refreshedAt) &&
+        gameCount > 0 &&
+        gameCount >= (data.games ?? 0)
+      ) {
+        console.log('Verified live sitemap:', gameCount, 'game URLs at', data.refreshedAt)
+        return
+      }
+    } catch {
+      /* Retry the public read, not the database write. */
+    }
+    if (attempt < 3) await delay(5000)
+  }
+  throw Error('Live sitemap did not match the published search version')
+}
 const event = process.env.GITHUB_EVENT_NAME
 if (!['push', 'schedule', 'workflow_dispatch'].includes(event))
   throw Error('Run this script via Build Games DB')
 const check = event === 'workflow_dispatch' && process.env.CHECK_ONLY !== 'false'
 const bootstrap = event === 'push'
 if (bootstrap) {
+  await searchCatalog(true, true)
   // Cloudflare builds the server independently of the job. Wait for the
   // authenticated probe rather than writing with an older API.
   for (let i = 0; i < 22; i++) {
@@ -103,4 +162,12 @@ for (const lane of ['changed', 'rotation']) {
     console.error(lane, e.message)
   }
 }
-if (failed) process.exitCode = 1
+if (failed) {
+  console.error('Skipping search publication after an incomplete Steam sync')
+  process.exitCode = 1
+} else {
+  const catalog = await searchCatalog(check)
+  if (!check)
+    console.log('Published search:', catalog.games, 'games,', catalog.genres, 'genres,', catalog.tags, 'tags')
+  await verifyPublished(catalog)
+}

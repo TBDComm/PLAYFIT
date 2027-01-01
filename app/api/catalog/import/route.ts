@@ -74,6 +74,32 @@ export async function POST(req: Request) {
   )
     return invalid()
   const payload = await req.json().catch(() => null)
+  if (payload?.sync === 'search') {
+    // Accept no index content from the caller. Rank the committed Steam tables only.
+    if (payload.check !== false) {
+      const { data, error } = await db
+        .from('search_catalog_parts')
+        .select('refreshed_at')
+        .eq('part', 'ids')
+        .single()
+      if (error || !data?.refreshed_at)
+        return Response.json({ error: 'Search catalog unavailable' }, { status: 503 })
+      return Response.json({ search: true, checkOnly: true, refreshedAt: data.refreshed_at })
+    }
+    const { data, error } = await db.rpc('refresh_search_catalog')
+    if (error || !data?.games) {
+      console.error('Search refresh failed', error?.code)
+      return Response.json({ error: 'Search refresh failed' }, { status: 503 })
+    }
+    return Response.json({
+      search: true,
+      checkOnly: false,
+      games: data.games,
+      genres: data.genres,
+      tags: data.tags,
+      refreshedAt: data.refreshedAt,
+    })
+  }
   if (payload?.sync === 'changed' || payload?.sync === 'rotation') {
     try {
       return Response.json(await syncPage(payload.sync, payload.check !== false), {

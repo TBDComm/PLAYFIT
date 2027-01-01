@@ -1,10 +1,12 @@
-import { categories } from '@/lib/search-catalog'
+import { getCategories } from '@/lib/search-catalog'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import Breadcrumb from '@/app/components/Breadcrumb'
 import JsonLd from '@/app/components/JsonLd'
 import styles from './page.module.css'
 
+export const runtime='edge'
+export const dynamic='force-dynamic'
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://guildeline.com'
 
 export const metadata: Metadata = {
@@ -18,7 +20,7 @@ function formatCount(n: number): string {
 }
 
 export default async function GenrePage() {
-  const genres = categories
+  const genres = await getCategories()
   const featured = genres.slice(0, 12)
   const rest = genres.slice(12)
 

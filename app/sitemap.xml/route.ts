@@ -1,11 +1,14 @@
 import { MetadataRoute } from 'next'
-import { categories, searchIds } from '@/lib/search-catalog'
+import { sitemapCatalog } from '@/lib/search-catalog'
 import { collections } from '@/lib/discovery'
 import { allPosts } from '@/lib/blog'
 
+export const runtime = 'edge'
+export const dynamic = 'force-dynamic'
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://guildeline.com'
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export async function GET() {
+  const { categories, searchIds, refreshedAt, source } = await sitemapCatalog()
   const blogRoutes: MetadataRoute.Sitemap = allPosts.map((post) => ({
     url: `${baseUrl}/blog/${post.slug}`,
     lastModified: new Date(post.updatedAt ?? post.publishedAt),
@@ -27,10 +30,37 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]
 
   // Keep the XML lean. Deployment timestamps are not content modification dates.
-  return [
+  const routes: MetadataRoute.Sitemap = [
     ...staticRoutes,
     ...collections.map(({ slug }) => ({ url: baseUrl + '/recommend/' + slug })),
     ...categories.map(({ slug }) => ({ url: baseUrl + '/genre/' + slug })),
     ...searchIds.map((id) => ({ url: baseUrl + '/games/' + id })),
   ]
+  const xml = routes
+    .map(({ url, lastModified, changeFrequency, priority }) => {
+      const loc = url.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+      return (
+        '<url><loc>' +
+        loc +
+        '</loc>' +
+        (lastModified ? '<lastmod>' + new Date(lastModified).toISOString() + '</lastmod>' : '') +
+        (changeFrequency ? '<changefreq>' + changeFrequency + '</changefreq>' : '') +
+        (priority != null ? '<priority>' + priority + '</priority>' : '') +
+        '</url>'
+      )
+    })
+    .join('\n')
+  return new Response(
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      xml +
+      '\n</urlset>',
+    {
+      headers: {
+        'Content-Type': 'application/xml; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Search-Catalog': source,
+        'X-Search-Updated-At': refreshedAt,
+      },
+    },
+  )
 }

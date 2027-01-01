@@ -1,3 +1,5 @@
+import { cache } from 'react'
+import { serviceSupabase as db } from './supabase'
 import snapshot from './search-index.generated.json'
 import { genreNames, genreSlug, featured } from './discovery'
 
@@ -13,16 +15,58 @@ type Index = {
   pool: Record<string, GameRow>
   lists: Record<string, string[]>
 }
-const { ids, genres, pool, lists } = snapshot as unknown as Index
-export const searchIds = [...new Set([...featured.keys(), ...ids])]
-export const categories = Object.entries(genres)
-  .map(([genre, g]) => ({
-    name: genreNames[genre],
-    slug: genreSlug(genre),
-    count: g.count,
-    games: g.ids.map((id) => pool[id]),
-  }))
-  .sort((a, b) => b.count - a.count)
+type Boards = Record<string, { count: number; games: GameRow[] }>
+const { ids, genres, pool, lists, stamp } = snapshot as unknown as Index & { stamp: string }
+const backupBoards = Object.fromEntries(
+  Object.entries(genres).map(([genre, row]) => [
+    genre,
+    {
+      count: row.count,
+      games: row.ids.map((id) => pool[id]),
+    },
+  ]),
+)
+type Part = { part: string; payload: unknown; refreshed_at: string }
+async function readParts(keys: string[]): Promise<Part[]> {
+  // One SELECT observes exactly one generation, even during a refresh.
+  const { data, error } = await db
+    .from('search_catalog_parts')
+    .select('part,payload,refreshed_at')
+    .in('part', keys)
+    .abortSignal(AbortSignal.timeout(3500))
+  if (error) console.warn('Search backup in use', error.code)
+  return data || []
+}
+function categoryRows(boards: Boards) {
+  return Object.entries(boards)
+    .map(([genre, board]) => ({
+      name: genreNames[genre],
+      slug: genreSlug(genre),
+      ...board,
+    }))
+    .sort((a, b) => b.count - a.count)
+}
+export const getCategories = cache(async () => {
+  const [row] = await readParts(['genres'])
+  return categoryRows((row?.payload as Boards) || backupBoards)
+})
+export async function sitemapCatalog() {
+  const parts = await readParts(['ids', 'genres'])
+  const gameIds = parts.find((row) => row.part === 'ids')
+  const boards = parts.find((row) => row.part === 'genres')
+  const live =
+    gameIds &&
+    boards &&
+    gameIds.refreshed_at === boards.refreshed_at &&
+    Array.isArray(gameIds.payload) &&
+    gameIds.payload.length > 0
+  return {
+    source: live ? 'daily' : 'backup',
+    refreshedAt: live ? gameIds.refreshed_at : stamp,
+    searchIds: [...new Set([...featured.keys(), ...(live ? (gameIds.payload as string[]) : ids)])],
+    categories: categoryRows(live ? (boards.payload as Boards) : backupBoards),
+  }
+}
 export function topTags(tags: GameRow['tags'], limit = 12) {
   return Object.entries(tags || {})
     .filter(([, v]) => v > 0)
@@ -41,16 +85,19 @@ function vector(tags: GameRow['tags']) {
   const norm = Math.hypot(...values.map(([, v]) => v)) || 1
   return new Map(values.map(([tag, value]) => [tag, value / norm]))
 }
-export function compareGames(game: GameRow) {
+export async function compareGames(game: GameRow) {
   const weights = vector(game.tags)
-  const candidates = new Set(
-    [...weights.keys()].flatMap((tag) => (Object.hasOwn(lists, tag) ? lists[tag] : [])),
-  )
+  if (!weights.size) return []
+  const tags = [...weights.keys()]
+  const parts = await readParts(tags.map((t) => 'tag:' + t))
+  const rows = parts.length
+    ? parts.flatMap((row) => row.payload as GameRow[])
+    : tags.flatMap((tag) => (Object.hasOwn(lists, tag) ? lists[tag] : []).map((id) => pool[id]))
+  const candidates = new Map(rows.map((other) => [other.appid, other]))
   candidates.delete(game.appid)
   const ranked = [...candidates]
-    .map((id) => {
-      const other = pool[id],
-        profile = vector(other.tags)
+    .map(([id, other]) => {
+      const profile = vector(other.tags)
       const shared = [...weights.keys()].filter((t) => profile.has(t))
       const value = (t: string) => weights.get(t)! * profile.get(t)!
       return {

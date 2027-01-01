@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { notFound } from 'next/navigation'
-import { categories, topTags as getTopTags } from '@/lib/search-catalog'
+import { getCategories, topTags as getTopTags } from '@/lib/search-catalog'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import Breadcrumb from '@/app/components/Breadcrumb'
@@ -9,7 +9,7 @@ import styles from './page.module.css'
 
 export const runtime = 'edge'
 export const dynamicParams = true
-export const revalidate = 86400
+export const dynamic = 'force-dynamic'
 
 // Preserve old software bookmarks, but don't promote them as multiplayer games.
 const legacy: Record<string, string> = {
@@ -22,13 +22,13 @@ const legacy: Record<string, string> = {
   'animation--modeling': 'Animation & Modeling',
   'design--illustration': 'Design & Illustration',
 }
-function getGenreData(slug: string) {
-  const category = categories.find((g) => g.slug === slug)
+async function getGenreData(slug: string) {
+  const category = (await getCategories()).find((g) => g.slug === slug)
   return category && { genreName: category.name, games: category.games }
 }
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
-  const data = getGenreData(slug)
+  const data = await getGenreData(slug)
 
   if (Object.hasOwn(legacy, slug))
     return {
@@ -62,7 +62,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function GenreSlugPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const data = getGenreData(slug)
+  const data = await getGenreData(slug)
 
   if (Object.hasOwn(legacy, slug)) {
     const { data: tools } = await supabase
