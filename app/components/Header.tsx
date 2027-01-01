@@ -130,6 +130,12 @@ export default function Header() {
       loginTriggerRef.current = document.activeElement as HTMLElement
       setShowLoginModal(true)
     }
+    // A direct visit from the lightweight public directory uses this same login dialog.
+    const current = new URL(window.location.href)
+    if (/^\/(?:en\/)?games(?:\/page\/\d+)?$/.test(current.pathname) && current.search === '?signin=1') {
+      window.history.replaceState(window.history.state, '', current.pathname)
+      handler()
+    }
     window.addEventListener('guildeline:open-login', handler)
     return () => window.removeEventListener('guildeline:open-login', handler)
   }, [])

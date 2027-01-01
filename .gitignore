@@ -35,3 +35,4 @@ marketing-skills/
 /supabase/.temp/
 
 /lib/search-index.generated.json
+/lib/edge-public.generated.mjs

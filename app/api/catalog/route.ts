@@ -7,6 +7,21 @@ type Game = { id: number; title: string; image?: string; tags?: string[] }
 type Row = { appid: string; name: string; tags: Record<string, number> | null }
 type Hit = { name: string; logo: string }
 
+// Bound the entire body read as well as the connection. Some upstreams send
+// response headers and then stop sending bytes.
+async function limited<T>(request: PromiseLike<T>, ms: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      request,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(Error('Catalog timeout')), ms)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
 const genres = ['all', 'multi', 'coop', 'free']
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
@@ -30,17 +45,20 @@ export async function GET(request: Request) {
   if (mode === 'free') query.set('maxprice', 'free')
   let hits: Hit[] | null = null
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 6000)
+  const timer = setTimeout(() => controller.abort(), 4000)
   try {
-    const res = await fetch('https://store.steampowered.com/search/results/?' + query, {
-      signal: controller.signal,
-      headers: {
-        Accept: 'application/json',
-        'Accept-Language': en ? 'en-US,en;q=0.9' : 'ko-KR,ko;q=0.9,en;q=0.7',
-      },
-    })
+    const res = await limited(
+      fetch('https://store.steampowered.com/search/results/?' + query, {
+        signal: controller.signal,
+        headers: {
+          Accept: 'application/json',
+          'Accept-Language': en ? 'en-US,en;q=0.9' : 'ko-KR,ko;q=0.9,en;q=0.7',
+        },
+      }),
+      4200,
+    )
     if (res.ok) {
-      const data = (await res.json()) as { items?: Hit[] }
+      const data = (await limited(res.json(), 1800)) as { items?: Hit[] }
       if (Array.isArray(data.items)) hits = data.items
     }
   } catch {
@@ -58,9 +76,16 @@ export async function GET(request: Request) {
   if (!games.size && q && mode === 'all' && page === 1) {
     const term = new URLSearchParams({ term: q, l: en ? 'english' : 'korean', cc: 'kr' })
     try {
-      const res = await fetch('https://store.steampowered.com/api/storesearch/?' + term)
+      const res = await limited(
+        fetch('https://store.steampowered.com/api/storesearch/?' + term, {
+          signal: AbortSignal.timeout(2500),
+        }),
+        2700,
+      )
       if (res.ok) {
-        const data = (await res.json()) as { items?: { type: string; name: string; id: number }[] }
+        const data = (await limited(res.json(), 1600)) as {
+          items?: { type: string; name: string; id: number }[]
+        }
         for (const g of data.items ?? []) {
           if (g.type === 'app' && Number.isSafeInteger(g.id) && g.name)
             games.set(g.id, { id: g.id, title: g.name })
@@ -91,7 +116,7 @@ export async function GET(request: Request) {
         ? table().in('appid', [...games.keys()].map(String))
         : null
     if (fields) {
-      const { data, error } = await fields
+      const { data, error } = await limited(fields.abortSignal(AbortSignal.timeout(3000)), 3200)
       if (!error && data) {
         if (useDb) {
           fallback = true
