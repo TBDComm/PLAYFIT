@@ -18,23 +18,46 @@ const data = directoryData({
     const res = await rawFetch(db.origin + '/rest/v1/' + path, {
       headers: { apikey: key, ...(key.startsWith('ey') ? { authorization: 'Bearer ' + key } : {}) },
       redirect: 'manual',
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(3000),
     })
     if (!res.ok) throw Error('Directory read failed')
     return await res.json()
   },
 })
 
+// During a database interruption avoid checking it on every new page.
+let retryAfter = 0
+async function backup(env, page) {
+  if (!env.ASSETS) return null
+  const response = await env.ASSETS.fetch('https://guildeline.com/steam-index/recovery/' + page + '.json')
+  if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return null
+  const copy = await response.json()
+  return copy.games?.length ? copy : null
+}
 const handle = publicEdge({
   revision: settings.revision,
   origin: (request, env, ctx) => next.fetch(request, env, ctx),
   async render(plan, env) {
-    const page = await data(plan.page, env)
-    if (!page) return null
+    let page,
+      source = 'daily'
+    if (Date.now() >= retryAfter) {
+      try {
+        page = await data(plan.page, env)
+        if (!page) return null
+      } catch {
+        retryAfter = Date.now() + 30000
+      }
+    }
+    if (!page) {
+      page = await backup(env, plan.page)
+      if (!page) return null
+      source = 'backup'
+    }
     return new Response(directoryHtml(plan, page, settings, displayTitle), {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'X-Guildeline-Renderer': 'directory',
+        'X-Guildeline-Source': source,
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'strict-origin-when-cross-origin',
       },

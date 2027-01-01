@@ -26,7 +26,8 @@ const result = await build({
     },
   ],
 })
-let count = 0
+let count = 0,
+  outage = false
 const mf = new Miniflare({
   modules: true,
   script: result.outputFiles[0].text,
@@ -37,10 +38,25 @@ const mf = new Miniflare({
     NEXT_PUBLIC_SUPABASE_ANON_KEY: 'PUBLIC_TEST',
     SUPABASE_SERVICE_ROLE_KEY: 'SERVICE_TEST',
   },
+  serviceBindings: {
+    ASSETS: async (request) => {
+      const path = new URL(request.url).pathname
+      if (path !== '/steam-index/recovery/105.json') return new Response('Missing', { status: 404 })
+      return Response.json({
+        start: 7488,
+        count: 10388,
+        games: [{ id: '620', name: 'Portal 2', tags: 'Co-op' }],
+      })
+    },
+  },
   outboundService: async (r) => {
+    if (outage) return new Response('Down', { status: 503 })
     count++
     const u = new URL(r.url)
-    assert.equal(r.headers.get('apikey'), u.pathname.endsWith('search_catalog_parts') ? 'SERVICE_TEST' : 'PUBLIC_TEST')
+    assert.equal(
+      r.headers.get('apikey'),
+      u.pathname.endsWith('search_catalog_parts') ? 'SERVICE_TEST' : 'PUBLIC_TEST',
+    )
     await new Promise((resolve) => setTimeout(resolve, 55))
     if (u.pathname.endsWith('search_catalog_parts'))
       return Response.json([{ payload: Array.from({ length: 10387 }, (_, i) => String(200000 + i)) }])
@@ -85,6 +101,11 @@ try {
     await Promise.all(Array.from({ length: 10 }, (_, j) => check('/games/page/' + (i * 10 + j + 2))))
   console.log('workerd 100 more distinct pages', count, 'total DB requests')
   assert.equal(count, 102)
+  outage = true
+  const fallback = await mf.dispatchFetch('https://guildeline.com/games/page/105')
+  assert.equal(fallback.headers.get('x-guildeline-source'), 'backup')
+  assert.ok((await fallback.text()).includes('Portal 2'))
+  console.log('PASS static directory response during DB outage')
 } finally {
   await mf.dispose()
 }

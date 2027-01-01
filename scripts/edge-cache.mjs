@@ -137,7 +137,8 @@ export function publicEdge({ revision, render, origin, now = Date.now }) {
     }
     const age = cached ? now() - Number(cached.headers.get('x-guildeline-born') || 0) : Infinity
     if (age >= plan.retain * 1000) cached = undefined
-    if (cached && age < plan.fresh * 1000) return send(snapshot(cached.body, cached), 'HIT')
+    const freshness = cached?.headers.get('x-guildeline-source') === 'backup' ? 45 : plan.fresh
+    if (cached && age < freshness * 1000) return send(snapshot(cached.body, cached), 'HIT')
     async function generate() {
       let result
       if (plan.kind === 'directory') {
@@ -162,6 +163,13 @@ export function publicEdge({ revision, render, origin, now = Date.now }) {
         passthrough = result
         return null
       }
+      // Prefer a previous live page while the database recovers.
+      if (
+        cached &&
+        cached.headers.get('x-guildeline-source') === 'daily' &&
+        result.headers.get('x-guildeline-source') === 'backup'
+      )
+        return null
       const text = await result.text()
       if (!complete(text, plan)) {
         passthrough = send(snapshot(text, result), 'BYPASS')
