@@ -1,13 +1,17 @@
+'use client'
+import { useEnglish } from '@/app/components/Locale'
 import styles from './PageLoading.module.css'
 
 export default function PageLoading() {
+  const en = useEnglish()
+
   return (
     <div className={styles.page}>
       <div className={styles.content}>
         <p className={styles.wordmark} aria-hidden="true">
           <span className={styles.accent}>GUILD</span>ELINE
         </p>
-        <div className={styles.radar} role="status" aria-label="페이지 로딩 중">
+        <div className={styles.radar} role="status" aria-label={en ? 'Loading page' : '페이지 로딩 중'}>
           <svg className={styles.radarSvg} viewBox="0 0 72 72" fill="none">
             <circle cx="36" cy="36" r="33" className={styles.radarRing} />
             <circle cx="36" cy="36" r="18" className={styles.radarRingInner} />

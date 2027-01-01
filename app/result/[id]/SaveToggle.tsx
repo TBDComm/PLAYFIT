@@ -1,4 +1,5 @@
 'use client'
+import { useEnglish } from '@/app/components/Locale'
 
 import { useRef, useState } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
@@ -7,7 +8,7 @@ import styles from './page.module.css'
 // 모듈 스코프 — 매 렌더마다 재생성 방지
 const supabase = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
 )
 
 interface SaveToggleProps {
@@ -27,6 +28,8 @@ export default function SaveToggle({
   metacritic_score,
   initialSaved,
 }: SaveToggleProps) {
+  const en = useEnglish()
+
   const [saved, setSaved] = useState(initialSaved)
   const [pending, setPending] = useState(false)
   const [hasError, setHasError] = useState(false)
@@ -42,7 +45,9 @@ export default function SaveToggle({
 
     try {
       // 클릭 시점에 세션 확인 — 렌더 후 로그아웃 케이스 대응
-      const { data: { session } } = await supabase.auth.getSession()
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
       if (!session) {
         window.dispatchEvent(new CustomEvent('guildeline:open-login'))
         return
@@ -76,7 +81,7 @@ export default function SaveToggle({
       }
     } catch {
       // 실패: 낙관적 업데이트 롤백 + 에러 메시지 유지 (다음 시도 시 handleToggle 첫줄에서 초기화)
-      setSaved(s => !s) // functional setState — stale closure 방지 (§5.10)
+      setSaved((s) => !s) // functional setState — stale closure 방지 (§5.10)
       setHasError(true)
     } finally {
       pendingRef.current = false
@@ -91,13 +96,17 @@ export default function SaveToggle({
         className={`${styles.saveToggle}${saved ? ` ${styles.saveToggleSaved}` : ''}${hasError ? ` ${styles.saveToggleHasErr}` : ''}`}
         onClick={handleToggle}
         disabled={pending}
-        aria-label={saved ? `${name} 저장 취소` : `${name} 저장`}
+        aria-label={
+          saved ? (en ? `Unsave ${name}` : `${name} 저장 취소`) : en ? `Save ${name}` : `${name} 저장`
+        }
         aria-pressed={saved}
       >
         {saved ? '★' : '☆'}
       </button>
       {hasError && (
-        <span className={styles.saveToggleErrMsg} aria-hidden="true">저장 실패</span>
+        <span className={styles.saveToggleErrMsg} aria-hidden="true">
+          {en ? 'Save failed' : '저장 실패'}
+        </span>
       )}
     </span>
   )

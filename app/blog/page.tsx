@@ -1,3 +1,4 @@
+import { alternates } from '@/lib/locale'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import Breadcrumb from '@/app/components/Breadcrumb'
@@ -11,12 +12,19 @@ export const metadata: Metadata = {
   title: '스팀 게임 가이드 · 인원별 협동과 멀티게임 추천 | Guildeline',
   description:
     '스팀 게임 추천, 취향 분석, 장르 가이드 — Guildeline 블로그에서 게임 선택에 도움이 되는 글을 읽어보세요.',
-  alternates: { canonical: '/blog' },
-  openGraph:{title:'스팀 게임 가이드 | Guildeline',description:'같이 플레이할 인원과 시간에 따라 게임을 고르는 방법을 소개합니다.',url:'/blog',images:['/hub-art/camp.png']},
+  alternates: alternates('/blog', false),
+  openGraph: {
+    title: '스팀 게임 가이드 | Guildeline',
+    description: '같이 플레이할 인원과 시간에 따라 게임을 고르는 방법을 소개합니다.',
+    url: '/blog',
+    images: ['/hub-art/camp.png'],
+  },
 }
 
 function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(iso))
+  return new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }).format(
+    new Date(iso),
+  )
 }
 
 const blogJsonLd = {
@@ -46,17 +54,17 @@ export default function BlogPage() {
         <JsonLd data={blogJsonLd} />
         <Breadcrumb items={[{ label: '홈', href: '/' }, { label: '블로그' }]} />
         <h1 className={styles.title}>Steam 게임 추천 블로그</h1>
-        <p className={styles.desc}>
-          게임 취향 분석, 추천 가이드, 장르별 탐색 — Guildeline이 직접 씁니다.
-        </p>
+        <p className={styles.desc}>게임 취향 분석, 추천 가이드, 장르별 탐색 — Guildeline이 직접 씁니다.</p>
         <ul className={styles.postList} aria-label="블로그 포스트 목록">
-          {allPosts.map(post => (
+          {allPosts.map((post) => (
             <li key={post.slug}>
               <Link href={`/blog/${post.slug}`} className={styles.postCard}>
                 <span className={styles.cardMeta}>
                   <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
-                  {post.tags.slice(0, 3).map(tag => (
-                    <span key={tag} className={styles.tag}>{tag}</span>
+                  {post.tags.slice(0, 3).map((tag) => (
+                    <span key={tag} className={styles.tag}>
+                      {tag}
+                    </span>
                   ))}
                 </span>
                 <span className={styles.postTitle}>{post.title}</span>
@@ -65,7 +73,6 @@ export default function BlogPage() {
             </li>
           ))}
         </ul>
-
       </div>
     </main>
   )

@@ -1,8 +1,11 @@
 'use client'
+import { useEnglish } from '@/app/components/Locale'
 
 import styles from './page.module.css'
 
 export default function ScrollToTopButton() {
+  const en = useEnglish()
+
   return (
     <button
       type="button"
@@ -12,7 +15,7 @@ export default function ScrollToTopButton() {
         window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
       }}
     >
-      맨 위로 올라가기
+      {en ? 'Back to top' : '맨 위로 올라가기'}
     </button>
   )
 }

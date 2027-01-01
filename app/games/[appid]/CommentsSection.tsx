@@ -1,4 +1,6 @@
 'use client'
+import { apiError } from '@/lib/locale'
+import { useEnglish } from '@/app/components/Locale'
 
 import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '@/app/context/AuthContext'
@@ -7,8 +9,8 @@ import styles from './page.module.css'
 
 // ── 유틸 ──────────────────────────────────────────────────────────────────────
 
-function formatDate(iso: string) {
-  return new Intl.DateTimeFormat('ko-KR', {
+function formatDate(en: boolean, iso: string) {
+  return new Intl.DateTimeFormat(en ? 'en-US' : 'ko-KR', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -17,8 +19,8 @@ function formatDate(iso: string) {
   }).format(new Date(iso))
 }
 
-function shortId(userId: string) {
-  return `유저·${userId.slice(0, 8)}`
+function shortId(en: boolean, userId: string) {
+  return en ? `Player · ${userId.slice(0, 8)}` : `유저·${userId.slice(0, 8)}`
 }
 
 // ── CommentsSection ────────────────────────────────────────────────────────────
@@ -28,6 +30,8 @@ interface Props {
 }
 
 export default function CommentsSection({ appid }: Props) {
+  const en = useEnglish()
+
   const [comments, setComments] = useState<GameComment[]>([])
   const [loadState, setLoadState] = useState<'loading' | 'ok' | 'error'>('loading')
   const { session } = useAuth()
@@ -50,13 +54,18 @@ export default function CommentsSection({ appid }: Props) {
   useEffect(() => {
     const controller = new AbortController()
     fetch(`/api/games/${appid}/comments`, { signal: controller.signal })
-      .then(r => { if (!r.ok) throw Error(); return r.json() })
-      .then(data => {
+      .then((r) => {
+        if (!r.ok) throw Error()
+        return r.json()
+      })
+      .then((data) => {
         if (controller.signal.aborted) return
         setComments(data.comments ?? [])
         setLoadState('ok')
       })
-      .catch(() => { if (!controller.signal.aborted) setLoadState('error') })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoadState('error')
+      })
     return () => controller.abort()
   }, [appid])
 
@@ -78,11 +87,13 @@ export default function CommentsSection({ appid }: Props) {
       const json = (await res.json()) as { comment?: GameComment; error?: string }
 
       if (!res.ok) {
-        const msg = json.error ?? '오류가 발생했습니다. 다시 시도해 주세요.'
+        const msg =
+          apiError(json.error, en) ??
+          (en ? 'Something went wrong. Please try again.' : '오류가 발생했습니다. 다시 시도해 주세요.')
         if (parentId) setReplyError(msg)
         else setRootError(msg)
       } else if (json.comment) {
-        setComments(curr => [json.comment!, ...curr])
+        setComments((curr) => [json.comment!, ...curr])
         if (parentId) {
           setReplyTo(null)
           setReplyBody('')
@@ -91,7 +102,7 @@ export default function CommentsSection({ appid }: Props) {
         }
       }
     } catch {
-      const msg = '네트워크 오류가 발생했습니다.'
+      const msg = en ? 'Network error.' : '네트워크 오류가 발생했습니다.'
       if (parentId) setReplyError(msg)
       else setRootError(msg)
     } finally {
@@ -103,9 +114,11 @@ export default function CommentsSection({ appid }: Props) {
     try {
       const res = await fetch(`/api/games/${appid}/comments?id=${commentId}`, { method: 'DELETE' })
       if (!res.ok) throw Error()
-      setComments(curr => curr.filter(c => c.id !== commentId && c.parent_id !== commentId))
+      setComments((curr) => curr.filter((c) => c.id !== commentId && c.parent_id !== commentId))
     } catch {
-      setRootError('댓글을 삭제하지 못했습니다. 다시 시도해 주세요.')
+      setRootError(
+        en ? 'Couldn’t delete comment. Please try again.' : '댓글을 삭제하지 못했습니다. 다시 시도해 주세요.',
+      )
     } finally {
       setConfirmDeleteId(null)
     }
@@ -129,12 +142,12 @@ export default function CommentsSection({ appid }: Props) {
 
   // 루트 댓글(최신순) + 대댓글(오래된순) 정렬 — 파생값이므로 state 불필요
   const roots = comments
-    .filter(c => c.parent_id === null)
+    .filter((c) => c.parent_id === null)
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
 
   function getReplies(parentId: string) {
     return comments
-      .filter(c => c.parent_id === parentId)
+      .filter((c) => c.parent_id === parentId)
       .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
   }
 
@@ -143,8 +156,10 @@ export default function CommentsSection({ appid }: Props) {
   if (loadState === 'loading') {
     return (
       <section className={styles.commentsSection} aria-labelledby="comments-heading">
-        <h2 id="comments-heading" className={styles.sectionTitle}>게임 댓글</h2>
-        <p className={styles.commentsStatus}>불러오는 중…</p>
+        <h2 id="comments-heading" className={styles.sectionTitle}>
+          {en ? 'Comments' : '게임 댓글'}
+        </h2>
+        <p className={styles.commentsStatus}>{en ? 'Loading…' : '불러오는 중…'}</p>
       </section>
     )
   }
@@ -152,8 +167,14 @@ export default function CommentsSection({ appid }: Props) {
   if (loadState === 'error') {
     return (
       <section className={styles.commentsSection} aria-labelledby="comments-heading">
-        <h2 id="comments-heading" className={styles.sectionTitle}>게임 댓글</h2>
-        <p className={styles.commentsStatus}>댓글을 불러오지 못했습니다. 페이지를 새로고침해 주세요.</p>
+        <h2 id="comments-heading" className={styles.sectionTitle}>
+          {en ? 'Comments' : '게임 댓글'}
+        </h2>
+        <p className={styles.commentsStatus}>
+          {en
+            ? 'Couldn’t load comments. Refresh to try again.'
+            : '댓글을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'}
+        </p>
       </section>
     )
   }
@@ -162,19 +183,27 @@ export default function CommentsSection({ appid }: Props) {
 
   return (
     <section className={styles.commentsSection} aria-labelledby="comments-heading">
-      <h2 id="comments-heading" className={styles.sectionTitle}>게임 댓글</h2>
+      <h2 id="comments-heading" className={styles.sectionTitle}>
+        {en ? 'Comments' : '게임 댓글'}
+      </h2>
 
       {/* 댓글 작성 폼 — 로그인 유저만 */}
       {userId ? (
         <div className={styles.commentFormWrap}>
-          <label htmlFor="comment-body" className={styles.srOnly}>댓글 작성</label>
+          <label htmlFor="comment-body" className={styles.srOnly}>
+            {en ? 'Write a comment' : '댓글 작성'}
+          </label>
           <textarea
             id="comment-body"
             name="comment-body"
             className={styles.commentTextarea}
-            placeholder="이 게임에 대해 이야기해 보세요… (최대 500자)"
+            placeholder={
+              en
+                ? 'Share your thoughts… (500 characters max)'
+                : '이 게임에 대해 이야기해 보세요… (최대 500자)'
+            }
             value={body}
-            onChange={e => setBody(e.target.value)}
+            onChange={(e) => setBody(e.target.value)}
             maxLength={500}
             rows={3}
             autoComplete="off"
@@ -186,36 +215,48 @@ export default function CommentsSection({ appid }: Props) {
             </p>
           )}
           <div className={styles.commentFormFooter}>
-            <span className={styles.charCount} aria-hidden="true">{body.length}/500</span>
+            <span className={styles.charCount} aria-hidden="true">
+              {body.length}/500
+            </span>
             <button
               type="button"
               className={styles.commentSubmitBtn}
               onClick={() => handlePost(null, body)}
               disabled={submitting || body.trim().length === 0}
             >
-              {submitting && !replyTo ? '등록 중…' : '등록'}
+              {submitting && !replyTo ? (en ? 'Posting…' : '등록 중…') : en ? 'Post' : '등록'}
             </button>
           </div>
         </div>
       ) : (
-        <button type="button" className={styles.commentsLoginPrompt} onClick={() => window.dispatchEvent(new Event('guildeline:open-login'))}>로그인하고 댓글 남기기 →</button>
+        <button
+          type="button"
+          className={styles.commentsLoginPrompt}
+          onClick={() => window.dispatchEvent(new Event('guildeline:open-login'))}
+        >
+          {en ? 'Sign in to comment →' : '로그인하고 댓글 남기기 →'}
+        </button>
       )}
 
       {/* 댓글 목록 */}
       {roots.length === 0 ? (
-        <p className={styles.commentsStatus}>아직 댓글이 없습니다. 첫 댓글을 남겨보세요!</p>
+        <p className={styles.commentsStatus}>
+          {en ? 'Start the conversation!' : '아직 댓글이 없습니다. 첫 댓글을 남겨보세요!'}
+        </p>
       ) : (
         <ul className={styles.commentsList}>
-          {roots.map(comment => {
+          {roots.map((comment) => {
             const replies = getReplies(comment.id)
             const isOwn = comment.user_id === userId
-            const reportHref = `mailto:contact@guildeline.com?subject=${encodeURIComponent('댓글 신고')}&body=${encodeURIComponent(`댓글 ID: ${comment.id}\n게임 appid: ${appid}`)}`
+            const reportHref = en
+              ? `mailto:contact@guildeline.com?subject=${encodeURIComponent('Report comment')}&body=${encodeURIComponent(`Comment ID: ${comment.id}\nGame AppID: ${appid}`)}`
+              : `mailto:contact@guildeline.com?subject=${encodeURIComponent('댓글 신고')}&body=${encodeURIComponent(`댓글 ID: ${comment.id}\n게임 appid: ${appid}`)}`
 
             return (
               <li key={comment.id} className={styles.commentItem}>
                 <div className={styles.commentMeta}>
-                  <span className={styles.commentAuthor}>{shortId(comment.user_id)}</span>
-                  <span className={styles.commentDate}>{formatDate(comment.created_at)}</span>
+                  <span className={styles.commentAuthor}>{shortId(en, comment.user_id)}</span>
+                  <span className={styles.commentDate}>{formatDate(en, comment.created_at)}</span>
                 </div>
                 <p className={styles.commentBody}>{comment.body}</p>
                 <div className={styles.commentActions}>
@@ -224,9 +265,13 @@ export default function CommentsSection({ appid }: Props) {
                       type="button"
                       className={styles.commentActionBtn}
                       onClick={() => openReply(comment.id)}
-                      aria-label={`${shortId(comment.user_id)}의 댓글에 답글 달기`}
+                      aria-label={
+                        en
+                          ? `Reply to ${shortId(en, comment.user_id)}`
+                          : `${shortId(en, comment.user_id)}의 댓글에 답글 달기`
+                      }
                     >
-                      답글
+                      {en ? 'Reply' : '답글'}
                     </button>
                   )}
                   {isOwn && confirmDeleteId !== comment.id && (
@@ -234,74 +279,81 @@ export default function CommentsSection({ appid }: Props) {
                       type="button"
                       className={`${styles.commentActionBtn} ${styles.commentDeleteBtn}`}
                       onClick={() => setConfirmDeleteId(comment.id)}
-                      aria-label="내 댓글 삭제"
+                      aria-label={en ? 'Delete comment' : '내 댓글 삭제'}
                     >
-                      삭제
+                      {en ? 'Delete' : '삭제'}
                     </button>
                   )}
                   {isOwn && confirmDeleteId === comment.id && (
                     <span className={styles.deleteConfirm}>
-                      <span className={styles.deleteConfirmLabel}>정말 삭제할까요?</span>
+                      <span className={styles.deleteConfirmLabel}>
+                        {en ? 'Delete this?' : '정말 삭제할까요?'}
+                      </span>
                       <button
                         ref={confirmBtnRef}
                         type="button"
                         className={`${styles.commentActionBtn} ${styles.commentDeleteBtn}`}
                         onClick={() => handleDelete(comment.id)}
                       >
-                        삭제
+                        {en ? 'Delete' : '삭제'}
                       </button>
                       <button
                         type="button"
                         className={styles.commentActionBtn}
                         onClick={() => setConfirmDeleteId(null)}
                       >
-                        취소
+                        {en ? 'Cancel' : '취소'}
                       </button>
                     </span>
                   )}
                   <a
                     href={reportHref}
                     className={styles.commentReportLink}
-                    aria-label="이 댓글 신고하기"
+                    aria-label={en ? 'Report comment' : '이 댓글 신고하기'}
                   >
-                    신고
+                    {en ? 'Report' : '신고'}
                   </a>
                 </div>
 
                 {/* 인라인 답글 폼 */}
                 {replyTo === comment.id && (
                   <div className={styles.replyForm}>
-                    <label htmlFor={`reply-${comment.id}`} className={styles.srOnly}>답글 작성</label>
+                    <label htmlFor={`reply-${comment.id}`} className={styles.srOnly}>
+                      {en ? 'Write a reply' : '답글 작성'}
+                    </label>
                     <textarea
                       ref={replyTextareaRef}
                       id={`reply-${comment.id}`}
                       name="reply-body"
                       className={styles.commentTextarea}
-                      placeholder="답글을 입력하세요… (최대 500자)"
+                      placeholder={
+                        en ? 'Write a reply… (500 characters max)' : '답글을 입력하세요… (최대 500자)'
+                      }
                       value={replyBody}
-                      onChange={e => setReplyBody(e.target.value)}
+                      onChange={(e) => setReplyBody(e.target.value)}
                       maxLength={500}
                       rows={2}
                       autoComplete="off"
                       aria-describedby={replyError ? `reply-error-${comment.id}` : undefined}
                     />
                     {replyError && (
-                      <p
-                        id={`reply-error-${comment.id}`}
-                        className={styles.commentError}
-                        aria-live="polite"
-                      >
+                      <p id={`reply-error-${comment.id}`} className={styles.commentError} aria-live="polite">
                         {replyError}
                       </p>
                     )}
                     <div className={styles.commentFormFooter}>
-                      <span className={styles.charCount} aria-hidden="true">{replyBody.length}/500</span>
+                      <span className={styles.charCount} aria-hidden="true">
+                        {replyBody.length}/500
+                      </span>
                       <button
                         type="button"
                         className={styles.commentActionBtn}
-                        onClick={() => { setReplyTo(null); setReplyBody('') }}
+                        onClick={() => {
+                          setReplyTo(null)
+                          setReplyBody('')
+                        }}
                       >
-                        취소
+                        {en ? 'Cancel' : '취소'}
                       </button>
                       <button
                         type="button"
@@ -309,7 +361,13 @@ export default function CommentsSection({ appid }: Props) {
                         onClick={() => handlePost(comment.id, replyBody)}
                         disabled={submitting || replyBody.trim().length === 0}
                       >
-                        {submitting && replyTo === comment.id ? '등록 중…' : '등록'}
+                        {submitting && replyTo === comment.id
+                          ? en
+                            ? 'Posting…'
+                            : '등록 중…'
+                          : en
+                            ? 'Post'
+                            : '등록'}
                       </button>
                     </div>
                   </div>
@@ -318,14 +376,16 @@ export default function CommentsSection({ appid }: Props) {
                 {/* 대댓글 목록 */}
                 {replies.length > 0 && (
                   <ul className={styles.repliesList}>
-                    {replies.map(reply => {
+                    {replies.map((reply) => {
                       const isReplyOwn = reply.user_id === userId
-                      const replyReportHref = `mailto:contact@guildeline.com?subject=${encodeURIComponent('댓글 신고')}&body=${encodeURIComponent(`댓글 ID: ${reply.id}\n게임 appid: ${appid}`)}`
+                      const replyReportHref = en
+                        ? `mailto:contact@guildeline.com?subject=${encodeURIComponent('Report reply')}&body=${encodeURIComponent(`Reply ID: ${reply.id}\nGame AppID: ${appid}`)}`
+                        : `mailto:contact@guildeline.com?subject=${encodeURIComponent('댓글 신고')}&body=${encodeURIComponent(`댓글 ID: ${reply.id}\n게임 appid: ${appid}`)}`
                       return (
                         <li key={reply.id} className={styles.replyItem}>
                           <div className={styles.commentMeta}>
-                            <span className={styles.commentAuthor}>{shortId(reply.user_id)}</span>
-                            <span className={styles.commentDate}>{formatDate(reply.created_at)}</span>
+                            <span className={styles.commentAuthor}>{shortId(en, reply.user_id)}</span>
+                            <span className={styles.commentDate}>{formatDate(en, reply.created_at)}</span>
                           </div>
                           <p className={styles.commentBody}>{reply.body}</p>
                           <div className={styles.commentActions}>
@@ -334,37 +394,39 @@ export default function CommentsSection({ appid }: Props) {
                                 type="button"
                                 className={`${styles.commentActionBtn} ${styles.commentDeleteBtn}`}
                                 onClick={() => setConfirmDeleteId(reply.id)}
-                                aria-label="내 답글 삭제"
+                                aria-label={en ? 'Delete reply' : '내 답글 삭제'}
                               >
-                                삭제
+                                {en ? 'Delete' : '삭제'}
                               </button>
                             )}
                             {isReplyOwn && confirmDeleteId === reply.id && (
                               <span className={styles.deleteConfirm}>
-                                <span className={styles.deleteConfirmLabel}>정말 삭제할까요?</span>
+                                <span className={styles.deleteConfirmLabel}>
+                                  {en ? 'Delete this?' : '정말 삭제할까요?'}
+                                </span>
                                 <button
                                   ref={confirmBtnRef}
                                   type="button"
                                   className={`${styles.commentActionBtn} ${styles.commentDeleteBtn}`}
                                   onClick={() => handleDelete(reply.id)}
                                 >
-                                  삭제
+                                  {en ? 'Delete' : '삭제'}
                                 </button>
                                 <button
                                   type="button"
                                   className={styles.commentActionBtn}
                                   onClick={() => setConfirmDeleteId(null)}
                                 >
-                                  취소
+                                  {en ? 'Cancel' : '취소'}
                                 </button>
                               </span>
                             )}
                             <a
                               href={replyReportHref}
                               className={styles.commentReportLink}
-                              aria-label="이 답글 신고하기"
+                              aria-label={en ? 'Report reply' : '이 답글 신고하기'}
                             >
-                              신고
+                              {en ? 'Report' : '신고'}
                             </a>
                           </div>
                         </li>

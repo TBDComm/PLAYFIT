@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { Space_Grotesk } from 'next/font/google'
 import Script from 'next/script'
+import { Document, SkipLink } from './components/Locale'
+import { alternates } from '@/lib/locale'
 import Header from './components/Header'
 import NavLogo from './components/NavLogo'
 import Footer from './components/Footer'
@@ -27,17 +29,17 @@ export const metadata: Metadata = {
   other: adClientId ? { 'google-adsense-account': adClientId } : undefined,
   metadataBase: new URL(baseUrl),
   title: '스팀 멀티게임 추천 · 공통 게임 찾기와 파티 모집 | Guildeline',
-  description: '스팀 멀티게임을 인원과 시간별로 고르고 친구들과 투표하세요. 2~4명의 공통 보유 게임과 취향을 비교하고 게임별 파티, 평점과 후기를 확인해 보세요.',
+  description:
+    '스팀 멀티게임을 인원과 시간별로 고르고 친구들과 투표하세요. 2~4명의 공통 보유 게임과 취향을 비교하고 게임별 파티, 평점과 후기를 확인해 보세요.',
   icons: {
     icon: '/guildeline-logo.png',
     apple: '/guildeline-logo.png',
   },
-  alternates: {
-    canonical: '/',
-  },
+  alternates: alternates('/', false),
   openGraph: {
     title: '스팀 멀티게임 추천 · 공통 게임 찾기와 파티 모집 | Guildeline',
-    description: '스팀 멀티게임을 인원과 시간별로 고르고 친구들과 투표하세요. 2~4명의 공통 보유 게임과 취향을 비교하고 게임별 파티, 평점과 후기를 확인해 보세요.',
+    description:
+      '스팀 멀티게임을 인원과 시간별로 고르고 친구들과 투표하세요. 2~4명의 공통 보유 게임과 취향을 비교하고 게임별 파티, 평점과 후기를 확인해 보세요.',
     url: '/',
     siteName: 'Guildeline',
     type: 'website',
@@ -46,7 +48,8 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: '스팀 멀티게임 추천 · 공통 게임 찾기와 파티 모집 | Guildeline',
-    description: '스팀 멀티게임을 인원과 시간별로 고르고 친구들과 투표하세요. 2~4명의 공통 보유 게임과 취향을 비교하고 게임별 파티, 평점과 후기를 확인해 보세요.',
+    description:
+      '스팀 멀티게임을 인원과 시간별로 고르고 친구들과 투표하세요. 2~4명의 공통 보유 게임과 취향을 비교하고 게임별 파티, 평점과 후기를 확인해 보세요.',
     images: ['/opengraph-image'],
   },
 }
@@ -58,13 +61,13 @@ export default function RootLayout({
 }>) {
   return (
     // color-scheme: dark is declared in globals.css
-    <html lang="ko" className={spaceGrotesk.variable}>
+    <Document className={spaceGrotesk.variable}>
       <head>
         <link rel="alternate" type="application/rss+xml" title="Guildeline 게임 가이드" href="/rss" />
         <link rel="preconnect" href="https://cdn.akamai.steamstatic.com" />
       </head>
       <body>
-        <a href="#main-content" className="skip-link">본문으로 바로가기</a>
+        <SkipLink />
         <Script src="https://accounts.google.com/gsi/client" strategy="lazyOnload" />
         {gaMeasurementId && (
           <>
@@ -84,6 +87,6 @@ export default function RootLayout({
           <Footer />
         </AuthProvider>
       </body>
-    </html>
+    </Document>
   )
 }

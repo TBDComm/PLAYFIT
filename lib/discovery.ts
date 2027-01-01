@@ -1,3 +1,5 @@
+import { plans, guides } from './english-guides'
+import { optionLabel } from './locale'
 import { picks } from './tonight'
 
 export const genreNames: Record<string, string> = {
@@ -199,4 +201,31 @@ export function gamesFor(c: Collection) {
 }
 export function voteLink(ids: (string | number)[]) {
   return '/tonight?games=' + ids.slice(0, 8).join(',') + '#shortlist'
+}
+
+export function guideData(en: boolean) {
+  if (!en) return { collections, featured }
+  const englishGames = new Map(
+    featureGames.map((g) => {
+      const [plan, note] = plans[g.id]
+      const range = g.range.endsWith('인')
+        ? g.range
+            .replace('캠페인 ', 'Campaign · ')
+            .replace('최대 ', 'Up to ')
+            .replace('~', '–')
+            .replace('인', ' players')
+        : 'Online multiplayer'
+      return [String(g.id), { ...g, plan, note, range, mode: optionLabel(g.mode, true) }] as const
+    }),
+  )
+  const englishCollections = collections.map((c) => {
+    const [label, title, intro, advice] = guides[c.slug]
+    const notes =
+      c.notes &&
+      Object.fromEntries(
+        Object.entries(c.notes).map(([id, n]) => [id, n.replace('최소 메모리 ', 'Minimum RAM ')]),
+      )
+    return { ...c, label, title, intro, advice, notes }
+  })
+  return { collections: englishCollections, featured: englishGames }
 }

@@ -34,9 +34,12 @@ async function handle(req: NextRequest, write: boolean) {
         return bad()
       // A random pick can be absent from the older tag cache. Resolve the
       // whole shortlist in one read before trying external Steam lookups.
-      const { data: matched } = await db.from('tonight_games').select('id,title').in('id', list)
+      const { data: matched } = await db.from('tonight_games').select('id,title,alias').in('id', list)
       const titles = new Map<number, string>(
-        (matched ?? []).map((g) => [Number(g.id), String(g.title).slice(0, 300)]),
+        (matched ?? []).map((g) => [
+          Number(g.id),
+          String((query.get('lang') === 'en' && g.alias) || g.title).slice(0, 300),
+        ]),
       )
       games = await Promise.all(
         list.map(async (id: number) => ({ id, title: titles.get(id) ?? (await gameName(String(id))) })),

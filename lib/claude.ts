@@ -19,11 +19,12 @@ const client = new Anthropic({
 })
 
 const SYSTEM_PROMPT =
-  'You are a Steam game recommendation engine. Match games to the user\'s taste based on tag overlap with their play history. Respond ONLY in valid JSON.'
+  "You are a Steam game recommendation engine. Match games to the user's taste based on tag overlap with their play history. Respond ONLY in valid JSON."
 
 export async function getRecommendations(
   playHistory: PlayHistoryForClaude[],
-  candidates: CandidateForClaude[]
+  candidates: CandidateForClaude[],
+  en = false,
 ): Promise<Recommendation[] | 'AI_PARSE_FAILURE'> {
   const userPrompt = `Play history (top 15 by playtime):
 ${JSON.stringify(playHistory)}
@@ -33,7 +34,7 @@ ${JSON.stringify(candidates)}
 
 Rules:
 - Select exactly 5 games with highest tag overlap to user history
-- Write recommendation reason in 1 short Korean sentence
+- Write recommendation reason in 1 short ${en ? 'English' : 'Korean'} sentence
 - Reference specific games from user history in the reason
 - Never mention popularity or trending
 - Never recommend games the user already owns

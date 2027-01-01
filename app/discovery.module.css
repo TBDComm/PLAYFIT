@@ -149,3 +149,21 @@
 }
 @media(max-width:400px){.actions a svg{display:none}.actions a{font-size:clamp(.75rem,3.65vw,.9rem)}}
 @media(min-width:961px) and (max-width:1220px){.bar nav{gap:16px;font-size:.9rem}}
+
+@media(min-width:961px){
+ .bar .shell {padding-right:240px}
+ .bar nav {overflow-x:auto;scrollbar-width:thin}
+}
+@media(min-width:961px) and (max-width:1120px){
+ .bar .shell{padding-right:215px}
+ .bar nav {gap:13px;font-size:.82rem}
+}
+@media(max-width:390px){.bar .logo {font-size:.95rem;gap:4px}.logo img{width:27px;height:27px}}
+:global(html[lang=en]) .hero h1 {max-width:15ch;text-wrap:balance}
+:global(html[lang=en]) .hero .actions {flex-wrap:wrap}
+@media(max-width:640px) {
+ :global(html[lang=en]) .hero .actions a {font-size:.78rem;padding:10px;flex:1 1 auto;min-width:0}
+ :global(html[lang=en]) .hero .actions {gap:6px;display:flex}
+ :global(html[lang=en]) .hero .actions svg {display:none}
+ :global(html[lang=en]) .hero h1 {max-width:19ch}
+}

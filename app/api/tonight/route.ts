@@ -1,3 +1,4 @@
+import { plans } from '@/lib/english-guides'
 import { serviceSupabase as db } from '@/lib/supabase'
 import { remainingGames } from '@/lib/remaining-games'
 import { isAppId } from '@/lib/community'
@@ -68,7 +69,9 @@ export async function GET(req: Request) {
       ...(browse ? { page: Number(page) } : { catalog }),
       total,
       fallback: details.size !== rows.length,
-      games: rows.map((g) => card(g, details.get(g.id), guides.get(g.id))),
+      games: rows.map((g) =>
+        card(g, details.get(g.id), guides.get(g.id), params.get('lang') === 'en', plans[g.id]),
+      ),
     }
     return Response.json(result, { headers })
   } catch {

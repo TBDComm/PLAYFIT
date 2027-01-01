@@ -3,7 +3,15 @@ import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { parseSteamUrl, resolveVanityUrl, getOwnedGames, getGameDetails } from '@/lib/steam'
 import { getRecommendations } from '@/lib/claude'
-import { isDbReady, getTagsForGames, getUserTagWeights, scoreCandidates, serviceSupabase, getGamePriceCache, upsertGamePriceCache } from '@/lib/supabase'
+import {
+  isDbReady,
+  getTagsForGames,
+  getUserTagWeights,
+  scoreCandidates,
+  serviceSupabase,
+  getGamePriceCache,
+  upsertGamePriceCache,
+} from '@/lib/supabase'
 import type { ErrorCode, GameDetails, PlayHistory, RecommendationCard } from '@/types'
 
 export const runtime = 'edge'
@@ -22,14 +30,16 @@ export async function POST(request: NextRequest) {
         getAll: () => cookieStore.getAll(),
         setAll: () => {},
       },
-    }
+    },
   )
 
   try {
-    const [{ data: { user } }, dbReady] = await Promise.all([
-      supabase.auth.getUser(),
-      isDbReady(),
-    ])
+    const [
+      {
+        data: { user },
+      },
+      dbReady,
+    ] = await Promise.all([supabase.auth.getUser(), isDbReady()])
 
     if (!dbReady) {
       return NextResponse.json({ error: 'DB_NOT_READY' satisfies ErrorCode }, { status: 503 })
@@ -61,22 +71,30 @@ export async function POST(request: NextRequest) {
       playHistory = ownedGamesResult.playHistory
       ownedAppIds = ownedGamesResult.ownedAppIds
     } else if (Array.isArray(body.manualGames)) {
-      playHistory = (body.manualGames as { appid: number; name: string; playtime_hours: number }[])
-        .map(g => ({ name: g.name, playtime_hours: g.playtime_hours, appid: g.appid }))
+      playHistory = (body.manualGames as { appid: number; name: string; playtime_hours: number }[]).map(
+        (g) => ({ name: g.name, playtime_hours: g.playtime_hours, appid: g.appid }),
+      )
     } else {
-      return NextResponse.json({ error: 'GENERAL_ERROR' satisfies ErrorCode, message: 'No valid input provided' }, { status: 400 })
+      return NextResponse.json(
+        { error: 'GENERAL_ERROR' satisfies ErrorCode, message: 'No valid input provided' },
+        { status: 400 },
+      )
     }
 
     if (playHistory.length === 0) {
-        return NextResponse.json({ error: 'INSUFFICIENT_HISTORY' satisfies ErrorCode }, { status: 400 })
+      return NextResponse.json({ error: 'INSUFFICIENT_HISTORY' satisfies ErrorCode }, { status: 400 })
     }
 
-    const playedAppIds = playHistory.map(g => g.appid)
+    const playedAppIds = playHistory.map((g) => g.appid)
 
     // --- Parallel data fetching for recommendation logic ---
     const [tagsMap, userTagWeights] = await Promise.all([
       getTagsForGames(playedAppIds),
-      userId ? getUserTagWeights(userId, 'user_id') : (steamId ? getUserTagWeights(steamId, 'steam_id') : Promise.resolve({})),
+      userId
+        ? getUserTagWeights(userId, 'user_id')
+        : steamId
+          ? getUserTagWeights(steamId, 'steam_id')
+          : Promise.resolve({}),
     ])
 
     const tagProfile: Record<string, number> = {}
@@ -99,7 +117,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'TAG_EXTRACTION_FAILED' satisfies ErrorCode }, { status: 400 })
     }
 
-    const topTagsFromProfile = Object.entries(tagProfile).sort(([, a], [, b]) => b - a).slice(0, 10).map(([tag]) => tag)
+    const topTagsFromProfile = Object.entries(tagProfile)
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 10)
+      .map(([tag]) => tag)
 
     const excludeAppIds = (ownedAppIds.length > 0 ? ownedAppIds : playedAppIds).map(String)
     const scored = await scoreCandidates(tagProfile, userTagWeights, excludeAppIds, 300)
@@ -109,7 +130,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check games_cache for already-cached prices — avoids hitting Steam for known games
-    const scoredAppids = scored.map(s => s.appid)
+    const scoredAppids = scored.map((s) => s.appid)
     const priceCache = await getGamePriceCache(scoredAppids)
 
     const PRICE_TTL_MS = 24 * 60 * 60 * 1000
@@ -120,20 +141,19 @@ export async function POST(request: NextRequest) {
     // Dynamic budget: 15 Steam fetches + 15 upserts = 30 → total ~39, safely under 50.
     // scoreCandidates pool=300: DB always scores all games, only LIMIT differs — no extra subrequest.
     const needsFetch = scored
-      .filter(s => {
+      .filter((s) => {
         const cached = priceCache.get(s.appid)
         if (!cached) return true
         if (cached.price_updated_at === null) return true
         return now - new Date(cached.price_updated_at).getTime() > PRICE_TTL_MS
       })
-      .map(s => s.appid)
+      .map((s) => s.appid)
       .slice(0, 15)
     console.log('[rec] price cache: hit', scored.length - needsFetch.length, 'miss', needsFetch.length)
 
     // Fetch from Steam only for uncached/stale games
-    const fetchedDetails = needsFetch.length > 0
-      ? await Promise.all(needsFetch.map(id => getGameDetails(Number(id))))
-      : []
+    const fetchedDetails =
+      needsFetch.length > 0 ? await Promise.all(needsFetch.map((id) => getGameDetails(Number(id)))) : []
 
     // Upsert fresh prices back to DB (fire-and-forget — don't block response)
     void Promise.all(
@@ -141,8 +161,8 @@ export async function POST(request: NextRequest) {
         const d = fetchedDetails[i]
         if (!d) return Promise.resolve()
         return upsertGamePriceCache(d.appid, d.price_krw ?? 0, d.is_free, d.metacritic_score)
-      })
-    ).catch(e => console.error('[rec] price cache upsert error:', e))
+      }),
+    ).catch((e) => console.error('[rec] price cache upsert error:', e))
 
     // Build unified detail map: freshly fetched takes priority over cache
     const detailMap = new Map<string, GameDetails>()
@@ -152,11 +172,11 @@ export async function POST(request: NextRequest) {
     }
     for (const [id, cached] of priceCache) {
       if (!detailMap.has(id)) {
-        const name = scored.find(s => s.appid === id)?.name ?? ''
+        const name = scored.find((s) => s.appid === id)?.name ?? ''
         detailMap.set(id, {
           appid: Number(id),
           name,
-          price_krw: cached.price_krw,  // null이면 예산 필터 통과 (가격 미조회 = 제외 불가)
+          price_krw: cached.price_krw, // null이면 예산 필터 통과 (가격 미조회 = 제외 불가)
           is_free: cached.is_free,
           metacritic_score: cached.metacritic_score ?? undefined,
         })
@@ -164,14 +184,24 @@ export async function POST(request: NextRequest) {
     }
 
     const candidates = scored
-      .map(s => {
+      .map((s) => {
         const details = detailMap.get(s.appid)
         if (!details) return null
         if (freeOnly && !details.is_free) return null
-        if (!freeOnly && budget !== undefined && !details.is_free && details.price_krw !== null && details.price_krw > budget) return null
+        if (
+          !freeOnly &&
+          budget !== undefined &&
+          !details.is_free &&
+          details.price_krw !== null &&
+          details.price_krw > budget
+        )
+          return null
         return {
           ...details,
-          top_tags: Object.entries(s.tags ?? {}).sort(([, a], [, b]) => b - a).slice(0, 3).map(([tag]) => tag),
+          top_tags: Object.entries(s.tags ?? {})
+            .sort(([, a], [, b]) => b - a)
+            .slice(0, 3)
+            .map(([tag]) => tag),
         }
       })
       .filter((c): c is NonNullable<typeof c> => c !== null)
@@ -179,31 +209,51 @@ export async function POST(request: NextRequest) {
     console.log('[rec] filtered candidates:', candidates.length)
 
     if (candidates.length === 0) {
-      return NextResponse.json({ error: 'NO_GAMES_IN_BUDGET' satisfies ErrorCode, filters: { freeOnly, budget } }, { status: 400 })
+      return NextResponse.json(
+        { error: 'NO_GAMES_IN_BUDGET' satisfies ErrorCode, filters: { freeOnly, budget } },
+        { status: 400 },
+      )
     }
 
-    const playHistoryForClaude = playHistory.map(g => ({
+    const playHistoryForClaude = playHistory.map((g) => ({
       name: g.name,
       playtime_hours: g.playtime_hours,
-      top_tags: Object.entries(tagsMap.get(g.appid) ?? {}).sort(([, a], [, b]) => b - a).slice(0, 3).map(([tag]) => tag),
+      top_tags: Object.entries(tagsMap.get(g.appid) ?? {})
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 3)
+        .map(([tag]) => tag),
     }))
 
-    const claudeResult = await getRecommendations(playHistoryForClaude, candidates)
-    console.log('[rec] claude result:', claudeResult === 'AI_PARSE_FAILURE' ? 'PARSE_FAILURE' : `ok (${(claudeResult as unknown[]).length} items)`)
+    const claudeResult = await getRecommendations(
+      playHistoryForClaude,
+      candidates,
+      request.nextUrl.searchParams.get('lang') === 'en',
+    )
+    console.log(
+      '[rec] claude result:',
+      claudeResult === 'AI_PARSE_FAILURE'
+        ? 'PARSE_FAILURE'
+        : `ok (${(claudeResult as unknown[]).length} items)`,
+    )
 
     if (claudeResult === 'AI_PARSE_FAILURE') {
       return NextResponse.json({ error: 'AI_PARSE_FAILURE' satisfies ErrorCode }, { status: 500 })
     }
 
-    const candidateMap = new Map(candidates.map(c => [String(c.appid), c]))
+    const candidateMap = new Map(candidates.map((c) => [String(c.appid), c]))
     const finalRecommendations: RecommendationCard[] = claudeResult
-      .filter(r => candidateMap.has(String(r.appid)))
-      .map(r => {
+      .filter((r) => candidateMap.has(String(r.appid)))
+      .map((r) => {
         const game = candidateMap.get(String(r.appid))!
         return {
-          appid: game.appid, name: game.name, reason: r.reason,
-          price_krw: game.price_krw, is_free: game.is_free, metacritic_score: game.metacritic_score,
-          store_url: `https://store.steampowered.com/app/${game.appid}`, tag_snapshot: game.top_tags,
+          appid: game.appid,
+          name: game.name,
+          reason: r.reason,
+          price_krw: game.price_krw,
+          is_free: game.is_free,
+          metacritic_score: game.metacritic_score,
+          store_url: `https://store.steampowered.com/app/${game.appid}`,
+          tag_snapshot: game.top_tags,
         }
       })
 
@@ -216,7 +266,7 @@ export async function POST(request: NextRequest) {
         steam_id: steamId,
         budget_krw: budget,
         tags: topTagsFromProfile,
-        cards: finalRecommendations, 
+        cards: finalRecommendations,
       })
       .select('id')
       .single()
@@ -227,7 +277,6 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ id: dbData.id })
-
   } catch (e: unknown) {
     const err = e as Error
     console.error('[generate-recommendation] GENERAL_ERROR:', err.message, err.stack)

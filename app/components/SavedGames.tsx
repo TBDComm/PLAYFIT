@@ -1,4 +1,5 @@
 'use client'
+import { useEnglish } from '@/app/components/Locale'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
@@ -9,12 +10,14 @@ import styles from '../page.module.css'
 
 const supabase = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
 )
 
 type PanelState = { game: SavedGame; top: number; left: number }
 
 export default function SavedGames() {
+  const en = useEnglish()
+
   const [authState, setAuthState] = useState<'loading' | 'authed' | 'anon'>('loading')
   const [savedGames, setSavedGames] = useState<SavedGame[]>([])
   const [failedSavedImages, setFailedSavedImages] = useState<Set<string>>(new Set())
@@ -31,7 +34,9 @@ export default function SavedGames() {
   const lastPointerType = useRef<string>('')
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setAuthState(session ? 'authed' : 'anon')
     })
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -43,27 +48,37 @@ export default function SavedGames() {
   useEffect(() => {
     if (authState !== 'authed') return
     const fetchSavedGames = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
       if (!session) return
       try {
-        const res = await fetch('/api/saved-games', { headers: { Authorization: `Bearer ${session.access_token}` } })
+        const res = await fetch('/api/saved-games', {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        })
         if (res.ok) {
-          const { saved } = await res.json() as { saved: SavedGame[] }
+          const { saved } = (await res.json()) as { saved: SavedGame[] }
           setSavedGames(saved)
         }
-      } catch { /* silent fail */ }
+      } catch {
+        /* silent fail */
+      }
     }
     void fetchSavedGames()
   }, [authState])
 
   async function handleUnsave(appid: string) {
-    setSavedGames(prev => prev.filter(g => g.appid !== appid))
-    const { data: { session } } = await supabase.auth.getSession()
+    setSavedGames((prev) => prev.filter((g) => g.appid !== appid))
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
     if (!session) return
     fetch(`/api/saved-games/${appid}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${session.access_token}` },
-    }).catch(() => { /* silent fail */ })
+    }).catch(() => {
+      /* silent fail */
+    })
   }
 
   function handleCardEnter(game: SavedGame, el: HTMLElement) {
@@ -138,140 +153,169 @@ export default function SavedGames() {
   return (
     <section className={styles.savedSection}>
       <div className={styles.inner}>
-      <p className={styles.previewLabel}>내 저장 목록</p>
-      <p className={styles.previewTitle}>내가 저장한 게임</p>
+        <p className={styles.previewLabel}>{en ? 'Saved list' : '내 저장 목록'}</p>
+        <p className={styles.previewTitle}>{en ? 'Saved games' : '내가 저장한 게임'}</p>
 
-      {authState === 'loading' && (
-        <div aria-label="저장한 게임 불러오는 중" aria-busy="true">
-          <span className={styles.srOnly}>저장한 게임을 불러오는 중입니다</span>
-          <div className={styles.savedStrip}>
-            {[...Array(4)].map((_, i) => <div key={i} className={`${styles.savedPlaceholder} ${styles.savedPlaceholderSkeleton}`} />)}
+        {authState === 'loading' && (
+          <div aria-label={en ? 'Loading saved games' : '저장한 게임 불러오는 중'} aria-busy="true">
+            <span className={styles.srOnly}>
+              {en ? 'Fetching your saved games' : '저장한 게임을 불러오는 중입니다'}
+            </span>
+            <div className={styles.savedStrip}>
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className={`${styles.savedPlaceholder} ${styles.savedPlaceholderSkeleton}`} />
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {authState === 'anon' && (
-        <>
-          <div className={styles.savedStrip}>
-            {[...Array(4)].map((_, i) => <div key={i} className={styles.savedPlaceholder} />)}
-          </div>
-          <p className={styles.savedStatusMsg}>로그인하면 저장한 게임이 여기에 표시돼요</p>
-          <button
-            className={styles.savedLoginBtn}
-            onClick={() => window.dispatchEvent(new CustomEvent('guildeline:open-login'))}
-          >
-            로그인하기 →
-          </button>
-        </>
-      )}
-
-      {authState === 'authed' && savedGames.length === 0 && (
-        <>
-          <div className={styles.savedStrip}>
-            {[...Array(4)].map((_, i) => <div key={i} className={styles.savedPlaceholder} />)}
-          </div>
-          <p className={styles.savedStatusMsg}>추천받은 게임을 저장하면 여기에 표시돼요</p>
-          <a href="#recommend-form" className={styles.savedLoginBtn}>지금 추천받기 ↑</a>
-        </>
-      )}
-
-      {authState === 'authed' && savedGames.length > 0 && (
-        <ul className={styles.savedStrip}>
-          {savedGames.map(game => (
-            <li
-              key={game.appid}
-              data-saved-card
-              className={`${styles.savedCard}${hoveredPanel?.game.appid === game.appid ? ` ${styles.savedCardActive}` : ''}${hoveredPanel && hoveredPanel.game.appid !== game.appid ? ` ${styles.savedCardDimmed}` : ''}`}
-              aria-expanded={touchActiveAppid === game.appid}
-              onPointerDown={(e) => { lastPointerType.current = e.pointerType }}
-              onMouseEnter={(e) => {
-                if (lastPointerType.current === 'touch') return
-                handleCardEnter(game, e.currentTarget)
-              }}
-              onMouseLeave={() => {
-                if (lastPointerType.current === 'touch') return
-                handleCardLeave()
-              }}
-              onClick={(e) => {
-                if (lastPointerType.current !== 'touch') return
-                handleCardTap(game, e.currentTarget)
-              }}
+        {authState === 'anon' && (
+          <>
+            <div className={styles.savedStrip}>
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className={styles.savedPlaceholder} />
+              ))}
+            </div>
+            <p className={styles.savedStatusMsg}>
+              {en ? 'Sign in to see your saved games.' : '로그인하면 저장한 게임이 여기에 표시돼요'}
+            </p>
+            <button
+              className={styles.savedLoginBtn}
+              onClick={() => window.dispatchEvent(new CustomEvent('guildeline:open-login'))}
             >
-              <div className={styles.savedCardImgWrap}>
-                {failedSavedImages.has(game.appid) ? (
-                  <div className={styles.savedCardFallback}>
-                    <span>{game.name}</span>
-                  </div>
-                ) : (
-                  <Image
-                    unoptimized
-                    src={`https://cdn.akamai.steamstatic.com/steam/apps/${game.appid}/library_600x900.jpg`}
-                    alt={game.name}
-                    className={styles.savedCardImg}
-                    width={600}
-                    height={900}
-                    onError={() => setFailedSavedImages(prev => new Set(prev).add(game.appid))}
-                  />
-                )}
-                <div className={styles.savedCardOverlay}>
-                  <span className={styles.savedCardTouchHint} aria-hidden="true">탭하여 정보 보기</span>
-                  <span className={styles.savedCardOverlayName}>{game.name}</span>
-                </div>
-                <button
-                  className={styles.savedCardKbdUnsave}
-                  onClick={(e) => { e.stopPropagation(); handleUnsave(game.appid) }}
-                  onFocus={(e) => { const li = e.currentTarget.closest('li') as HTMLElement | null; if (li) handleCardEnter(game, li) }}
-                  onBlur={(e) => {
-                    // CE-22: 포커스가 같은 카드 내에 머물면 패널 유지
-                    const card = e.currentTarget.closest('[data-saved-card]') as HTMLElement | null
-                    if (!card?.contains(e.relatedTarget as Node)) handleCardLeave()
-                  }}
-                  aria-label={`${game.name} 저장 취소`}
-                >
-                  저장 취소
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+              {en ? 'Sign in →' : '로그인하기 →'}
+            </button>
+          </>
+        )}
 
-      {hoveredPanel && typeof document !== 'undefined' && createPortal(
-        <div
-          data-saved-panel
-          className={`${styles.savedFloatingPanel}${panelVisible ? ` ${styles.savedFloatingPanelVisible}` : ''}`}
-          style={{ top: hoveredPanel.top, left: hoveredPanel.left }}
-          onMouseEnter={cancelPanelLeave}
-          onMouseLeave={handleCardLeave}
-        >
-          <span className={styles.savedCardPanelName}>{hoveredPanel.game.name}</span>
-          {hoveredPanel.game.reason && (
-            <span className={styles.savedCardPanelReason}>{hoveredPanel.game.reason}</span>
+        {authState === 'authed' && savedGames.length === 0 && (
+          <>
+            <div className={styles.savedStrip}>
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className={styles.savedPlaceholder} />
+              ))}
+            </div>
+            <p className={styles.savedStatusMsg}>
+              {en ? 'Save a recommendation to see it here.' : '추천받은 게임을 저장하면 여기에 표시돼요'}
+            </p>
+            <a href="#recommend-form" className={styles.savedLoginBtn}>
+              {en ? 'Get picks ↑' : '지금 추천받기 ↑'}
+            </a>
+          </>
+        )}
+
+        {authState === 'authed' && savedGames.length > 0 && (
+          <ul className={styles.savedStrip}>
+            {savedGames.map((game) => (
+              <li
+                key={game.appid}
+                data-saved-card
+                className={`${styles.savedCard}${hoveredPanel?.game.appid === game.appid ? ` ${styles.savedCardActive}` : ''}${hoveredPanel && hoveredPanel.game.appid !== game.appid ? ` ${styles.savedCardDimmed}` : ''}`}
+                data-expanded={touchActiveAppid === game.appid}
+                onPointerDown={(e) => {
+                  lastPointerType.current = e.pointerType
+                }}
+                onMouseEnter={(e) => {
+                  if (lastPointerType.current === 'touch') return
+                  handleCardEnter(game, e.currentTarget)
+                }}
+                onMouseLeave={() => {
+                  if (lastPointerType.current === 'touch') return
+                  handleCardLeave()
+                }}
+                onClick={(e) => {
+                  if (lastPointerType.current !== 'touch') return
+                  handleCardTap(game, e.currentTarget)
+                }}
+              >
+                <div className={styles.savedCardImgWrap}>
+                  {failedSavedImages.has(game.appid) ? (
+                    <div className={styles.savedCardFallback}>
+                      <span>{game.name}</span>
+                    </div>
+                  ) : (
+                    <Image
+                      unoptimized
+                      src={`https://cdn.akamai.steamstatic.com/steam/apps/${game.appid}/library_600x900.jpg`}
+                      alt={game.name}
+                      className={styles.savedCardImg}
+                      width={600}
+                      height={900}
+                      onError={() => setFailedSavedImages((prev) => new Set(prev).add(game.appid))}
+                    />
+                  )}
+                  <div className={styles.savedCardOverlay}>
+                    <span className={styles.savedCardTouchHint} aria-hidden="true">
+                      {en ? 'Tap for details' : '탭하여 정보 보기'}
+                    </span>
+                    <span className={styles.savedCardOverlayName}>{game.name}</span>
+                  </div>
+                  <button
+                    className={styles.savedCardKbdUnsave}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleUnsave(game.appid)
+                    }}
+                    onFocus={(e) => {
+                      const li = e.currentTarget.closest('li') as HTMLElement | null
+                      if (li) handleCardEnter(game, li)
+                    }}
+                    onBlur={(e) => {
+                      // CE-22: 포커스가 같은 카드 내에 머물면 패널 유지
+                      const card = e.currentTarget.closest('[data-saved-card]') as HTMLElement | null
+                      if (!card?.contains(e.relatedTarget as Node)) handleCardLeave()
+                    }}
+                    aria-label={en ? `Unsave ${game.name}` : `${game.name} 저장 취소`}
+                  >
+                    {en ? 'Unsave' : '저장 취소'}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {hoveredPanel &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              data-saved-panel
+              className={`${styles.savedFloatingPanel}${panelVisible ? ` ${styles.savedFloatingPanelVisible}` : ''}`}
+              style={{ top: hoveredPanel.top, left: hoveredPanel.left }}
+              onMouseEnter={cancelPanelLeave}
+              onMouseLeave={handleCardLeave}
+            >
+              <span className={styles.savedCardPanelName}>{hoveredPanel.game.name}</span>
+              {hoveredPanel.game.reason && (
+                <span className={styles.savedCardPanelReason}>{hoveredPanel.game.reason}</span>
+              )}
+              <div className={styles.savedCardPanelMeta}>
+                {hoveredPanel.game.price_krw !== null && (
+                  <span className={styles.savedCardPanelPrice}>
+                    ₩{new Intl.NumberFormat(en ? 'en-US' : 'ko-KR').format(hoveredPanel.game.price_krw)}
+                  </span>
+                )}
+                {hoveredPanel.game.metacritic_score !== null && (
+                  <span className={styles.savedCardPanelScore}>
+                    <span className={styles.scoreLabelFull}>Metacritic Score</span>
+                    <span className={styles.scoreLabelShort}>MC</span>
+                    &nbsp;{hoveredPanel.game.metacritic_score}
+                  </span>
+                )}
+              </div>
+              <button
+                className={styles.savedCardUnsaveBtn}
+                onClick={() => {
+                  handleUnsave(hoveredPanel.game.appid)
+                  dismissPanel()
+                }}
+                aria-label={en ? `Unsave ${hoveredPanel.game.name}` : `${hoveredPanel.game.name} 저장 취소`}
+              >
+                {en ? 'Unsave' : '저장 취소'}
+              </button>
+            </div>,
+            document.body,
           )}
-          <div className={styles.savedCardPanelMeta}>
-            {hoveredPanel.game.price_krw !== null && (
-              <span className={styles.savedCardPanelPrice}>
-                ₩{new Intl.NumberFormat('ko-KR').format(hoveredPanel.game.price_krw)}
-              </span>
-            )}
-            {hoveredPanel.game.metacritic_score !== null && (
-              <span className={styles.savedCardPanelScore}>
-                <span className={styles.scoreLabelFull}>Metacritic Score</span>
-                <span className={styles.scoreLabelShort}>MC</span>
-                &nbsp;{hoveredPanel.game.metacritic_score}
-              </span>
-            )}
-          </div>
-          <button
-            className={styles.savedCardUnsaveBtn}
-            onClick={() => { handleUnsave(hoveredPanel.game.appid); dismissPanel() }}
-            aria-label={`${hoveredPanel.game.name} 저장 취소`}
-          >
-            저장 취소
-          </button>
-        </div>,
-        document.body
-      )}
       </div>
     </section>
   )

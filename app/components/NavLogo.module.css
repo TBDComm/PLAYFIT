@@ -41,3 +41,8 @@
     left: 16px;
   }
 }
+
+@media (max-width:380px) {
+ .bar {left:8px;top:18px}
+ .wordmark {font-size:.92rem;gap:4px}
+}

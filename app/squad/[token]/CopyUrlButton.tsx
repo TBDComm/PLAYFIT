@@ -1,9 +1,12 @@
 'use client'
+import { useEnglish } from '@/app/components/Locale'
 
 import { useState } from 'react'
 import styles from './page.module.css'
 
 export default function CopyUrlButton() {
+  const en = useEnglish()
+
   const [copied, setCopied] = useState(false)
 
   async function handleCopy() {
@@ -22,12 +25,12 @@ export default function CopyUrlButton() {
         type="button"
         onClick={handleCopy}
         className={styles.copyButton}
-        aria-label="스쿼드 URL 복사"
+        aria-label={en ? 'Copy squad URL' : '스쿼드 URL 복사'}
       >
-        {copied ? '복사됨 ✓' : '이 스쿼드 공유하기'}
+        {copied ? (en ? 'Copied ✓' : '복사됨 ✓') : en ? 'Share this squad' : '이 스쿼드 공유하기'}
       </button>
       <span aria-live="polite" aria-atomic="true" className={styles.srOnly}>
-        {copied ? '복사됨' : ''}
+        {copied ? (en ? 'Copied' : '복사됨') : ''}
       </span>
     </>
   )

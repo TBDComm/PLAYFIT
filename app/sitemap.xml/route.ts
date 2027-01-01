@@ -36,7 +36,10 @@ export async function GET() {
     ...categories.map(({ slug }) => ({ url: baseUrl + '/genre/' + slug })),
     ...searchIds.map((id) => ({ url: baseUrl + '/games/' + id })),
   ]
-  const xml = routes
+  const translated: MetadataRoute.Sitemap = routes.map(({ url }) => ({
+    url: baseUrl + '/en' + (url === baseUrl + '/' ? '' : url.slice(baseUrl.length)),
+  }))
+  const xml = [...routes, ...translated]
     .map(({ url, lastModified, changeFrequency, priority }) => {
       const loc = url.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
       return (

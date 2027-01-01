@@ -213,16 +213,24 @@ export function indexGame(item: SteamItem, localName: string, guide?: PickGame):
 
 // Price, review count and artwork are decorations, never ranking signals.
 // Retain the sampled order and the exact metadata used by the SQL filters.
-export function card(row: IndexedGame, item?: SteamItem, guide?: PickGame): Title {
+export function card(
+  row: IndexedGame,
+  item?: SteamItem,
+  guide?: PickGame,
+  en = false,
+  englishPlan?: [string, string],
+): Title {
   const facts = item && fromStore(item, row.title)
   const mode = [
-    row.channel,
-    [row.coop ? '협동' : '', row.pvp ? '대결' : ''].filter(Boolean).join(' · ') || '멀티플레이',
+    en ? (row.channel === '온라인' ? 'Online' : row.channel === '로컬' ? 'Local' : '') : row.channel,
+    [row.coop ? (en ? 'Co-op' : '협동') : '', row.pvp ? (en ? 'PvP' : '대결') : '']
+      .filter(Boolean)
+      .join(' · ') || (en ? 'Multiplayer' : '멀티플레이'),
   ]
     .filter(Boolean)
     .join(' ')
   const plan = facts?.names
-    .map((t) => labels[t])
+    .map((t) => (en ? t : labels[t]))
     .filter(Boolean)
     .slice(0, 3)
     .join(' · ')
@@ -240,17 +248,28 @@ export function card(row: IndexedGame, item?: SteamItem, guide?: PickGame): Titl
           : '모임 전에 친구 초대와 중간 저장 방법을 확인하세요.'
   return {
     id: row.id,
-    title: row.title,
+    title: en ? row.alias || item?.name || row.title : row.title,
     mode,
     minutes: row.minutes,
     free: row.free,
     range: row.minimum && row.maximum ? [row.minimum, row.maximum] : undefined,
     source: row.source ?? undefined,
-    price: row.free ? '무료' : facts?.price || '가격 확인',
+    price: row.free ? (en ? 'Free' : '무료') : facts?.price || (en ? 'Check price' : '가격 확인'),
     image: facts?.image,
     positive: facts?.positive,
     reviews: facts?.reviews,
-    plan: guide?.plan || plan || mode,
-    tip: guide?.tip || tip,
+    plan: (en ? englishPlan?.[0] : guide?.plan) || plan || mode,
+    tip: en
+      ? englishPlan?.[1] ||
+        (brief
+          ? 'Try one round or a short match.'
+          : long
+            ? 'Set a stopping point before you start exploring or leveling up.'
+            : coop
+              ? 'Split up the roles and aim for one shared objective.'
+              : pvp
+                ? 'Check private lobby and team settings, then play one match.'
+                : 'Check invites and save options before your group meets.')
+      : guide?.tip || tip,
   }
 }

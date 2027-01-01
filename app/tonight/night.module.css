@@ -955,3 +955,11 @@
     font-size: 0.8rem;
   }
 }
+
+:global(html[lang=en]) .controls b {width:60px}
+:global(html[lang=en]) .controls > div {flex-wrap:wrap}
+:global(html[lang=en]) .actions button {white-space:normal}
+@media(max-width:560px){
+ :global(html[lang=en]) .controls b {font-size:.79rem;width:45px}
+ :global(html[lang=en]) .controls > div:first-child button {min-width:24px}
+}

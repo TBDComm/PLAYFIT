@@ -1,4 +1,5 @@
 'use client'
+import { useEnglish } from '@/app/components/Locale'
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
@@ -25,6 +26,8 @@ function WeightRow({
   maxWeight: number
   onChange: (tag: string, value: number) => void
 }) {
+  const en = useEnglish()
+
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(String(item.weight))
   const inputRef = useRef<HTMLInputElement>(null)
@@ -67,20 +70,30 @@ function WeightRow({
           min={MIN_WEIGHT}
           max={MAX_WEIGHT}
           step={0.1}
-          aria-label={`${item.tag} 가중치`}
+          aria-label={en ? `${item.tag} weight` : `${item.tag} 가중치`}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === 'Enter') commit()
-            if (e.key === 'Escape') { setDraft(String(item.weight)); setEditing(false) }
+            if (e.key === 'Escape') {
+              setDraft(String(item.weight))
+              setEditing(false)
+            }
           }}
         />
       ) : (
         <button
           className={styles.weightValue}
-          onClick={() => { setDraft(String(item.weight)); setEditing(true) }}
-          aria-label={`${item.tag} 가중치 수정 (현재 ${item.weight.toFixed(1)})`}
+          onClick={() => {
+            setDraft(String(item.weight))
+            setEditing(true)
+          }}
+          aria-label={
+            en
+              ? `Edit ${item.tag} weight (currently ${item.weight.toFixed(1)})`
+              : `${item.tag} 가중치 수정 (현재 ${item.weight.toFixed(1)})`
+          }
         >
           {item.weight.toFixed(1)}
         </button>
@@ -91,12 +104,14 @@ function WeightRow({
 
 // ── 공개 프로필 공유 링크 (외부 정의로 리렌더 시 input 포커스 유지) ──
 function ProfileShareLink({ userId }: { userId: string }) {
+  const en = useEnglish()
+
   const [origin, setOrigin] = useState('')
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    setOrigin(window.location.origin)
-  }, [])
+    setOrigin(window.location.origin + (en ? '/en' : ''))
+  }, [en])
 
   const url = origin ? `${origin}/users/${userId}` : `/users/${userId}`
 
@@ -112,7 +127,7 @@ function ProfileShareLink({ userId }: { userId: string }) {
 
   return (
     <div className={styles.shareLinkBox}>
-      <span className={styles.shareLinkLabel}>공개 프로필 링크</span>
+      <span className={styles.shareLinkLabel}>{en ? 'Public profile link' : '공개 프로필 링크'}</span>
       <div className={styles.shareLinkRow}>
         <input
           type="text"
@@ -123,15 +138,15 @@ function ProfileShareLink({ userId }: { userId: string }) {
           onFocus={(e) => e.currentTarget.select()}
           autoComplete="off"
           spellCheck={false}
-          aria-label="공개 프로필 URL"
+          aria-label={en ? 'Public profile URL' : '공개 프로필 URL'}
         />
         <button
           type="button"
           className={styles.shareCopyBtn}
           onClick={handleCopy}
-          aria-label="공개 프로필 URL 복사"
+          aria-label={en ? 'Copy profile URL' : '공개 프로필 URL 복사'}
         >
-          {copied ? '복사됨 ✓' : '복사'}
+          {copied ? (en ? 'Copied ✓' : '복사됨 ✓') : en ? 'Copy' : '복사'}
         </button>
       </div>
       <a
@@ -140,18 +155,21 @@ function ProfileShareLink({ userId }: { userId: string }) {
         rel="noopener noreferrer"
         className={styles.shareLinkPreview}
       >
-        새 탭에서 미리보기 →
+        {en ? 'Preview in new tab →' : '새 탭에서 미리보기 →'}
       </a>
     </div>
   )
 }
 
 export default function SettingsClient() {
+  const en = useEnglish()
+
   const { setIsPublic: setAuthIsPublic } = useAuth()
-  const supabase = useMemo(() => createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  ), [])
+  const supabase = useMemo(
+    () =>
+      createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!),
+    [],
+  )
 
   const [sessionToken, setSessionToken] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
@@ -189,16 +207,23 @@ export default function SettingsClient() {
   // INITIAL_SESSION fires after the refresh completes with the real session.
   useEffect(() => {
     // Fast path: grab immediately if token is fresh
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        setSessionToken(session.access_token)
-        setUserId(session.user.id)
-        setAuthReady(true)
-      }
-    }).catch(() => { /* ignore, onAuthStateChange below will handle it */ })
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        if (session) {
+          setSessionToken(session.access_token)
+          setUserId(session.user.id)
+          setAuthReady(true)
+        }
+      })
+      .catch(() => {
+        /* ignore, onAuthStateChange below will handle it */
+      })
 
     // Reliable path: covers expired/refreshing tokens
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
         setSessionToken(session?.access_token ?? null)
         setUserId(session?.user.id ?? null)
@@ -217,11 +242,7 @@ export default function SettingsClient() {
   useEffect(() => {
     if (!userId || !sessionToken) return
 
-    const steamPromise = supabase
-      .from('user_profiles')
-      .select('steam_id')
-      .eq('id', userId)
-      .maybeSingle()
+    const steamPromise = supabase.from('user_profiles').select('steam_id').eq('id', userId).maybeSingle()
 
     const weightsPromise = fetch('/api/tag-weights', {
       headers: { Authorization: `Bearer ${sessionToken}` },
@@ -231,29 +252,35 @@ export default function SettingsClient() {
       headers: { Authorization: `Bearer ${sessionToken}` },
     })
 
-    void Promise.all([steamPromise, weightsPromise, profilePromise]).then(async ([steamResult, weightsRes, profileRes]) => {
-      const sid = steamResult.data?.steam_id ?? null
-      setSteamId(sid)
-      setSteamState(sid ? 'linked' : 'unlinked')
+    void Promise.all([steamPromise, weightsPromise, profilePromise])
+      .then(async ([steamResult, weightsRes, profileRes]) => {
+        const sid = steamResult.data?.steam_id ?? null
+        setSteamId(sid)
+        setSteamState(sid ? 'linked' : 'unlinked')
 
-      if (weightsRes.ok) {
-        const json = await weightsRes.json() as { weights: TagWeight[] }
-        setWeights(json.weights)
-      }
-      setWeightsReady(true)
+        if (weightsRes.ok) {
+          const json = (await weightsRes.json()) as { weights: TagWeight[] }
+          setWeights(json.weights)
+        }
+        setWeightsReady(true)
 
-      if (profileRes.ok) {
-        const pj = await profileRes.json() as { display_name: string | null; bio: string | null; is_public: boolean }
-        setProfileDisplayName(pj.display_name ?? '')
-        setProfileBio(pj.bio ?? '')
-        setProfileIsPublic(pj.is_public)
-      }
-      setProfileReady(true)
-    }).catch(() => {
-      setSteamState('unlinked')
-      setWeightsReady(true)
-      setProfileReady(true)
-    })
+        if (profileRes.ok) {
+          const pj = (await profileRes.json()) as {
+            display_name: string | null
+            bio: string | null
+            is_public: boolean
+          }
+          setProfileDisplayName(pj.display_name ?? '')
+          setProfileBio(pj.bio ?? '')
+          setProfileIsPublic(pj.is_public)
+        }
+        setProfileReady(true)
+      })
+      .catch(() => {
+        setSteamState('unlinked')
+        setWeightsReady(true)
+        setProfileReady(true)
+      })
   }, [userId, sessionToken, supabase])
 
   const handleLinkSteam = async () => {
@@ -266,7 +293,7 @@ export default function SettingsClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ steamUrl: linkUrl.trim() }),
       })
-      const data = await res.json() as { ok?: boolean; error?: string; steam_id?: string }
+      const data = (await res.json()) as { ok?: boolean; error?: string; steam_id?: string }
       if (data.ok) {
         setSteamId(data.steam_id ?? null)
         setSteamState('linked')
@@ -275,13 +302,21 @@ export default function SettingsClient() {
         setTimeout(() => setLinkSuccess(false), 3500)
       } else {
         setLinkError(
-          data.error === 'INVALID_URL' ? '올바른 Steam URL을 입력해주세요' :
-          data.error === 'STEAM_ALREADY_LINKED' ? '이미 다른 계정에 연동된 Steam 계정이에요' :
-          '연동에 실패했어요. 다시 시도해주세요'
+          data.error === 'INVALID_URL'
+            ? en
+              ? 'Enter a valid Steam URL.'
+              : '올바른 Steam URL을 입력해주세요'
+            : data.error === 'STEAM_ALREADY_LINKED'
+              ? en
+                ? 'This Steam account is already linked to another account.'
+                : '이미 다른 계정에 연동된 Steam 계정이에요'
+              : en
+                ? 'Couldn’t link account. Please try again.'
+                : '연동에 실패했어요. 다시 시도해주세요',
         )
       }
     } catch {
-      setLinkError('연동에 실패했어요. 다시 시도해주세요')
+      setLinkError(en ? 'Couldn’t link account. Please try again.' : '연동에 실패했어요. 다시 시도해주세요')
     } finally {
       setLinkLoading(false)
     }
@@ -290,13 +325,15 @@ export default function SettingsClient() {
   // Warn before unload when there are unsaved changes (weights or profile)
   useEffect(() => {
     if (!weightsDirty && !profileDirty) return
-    const handler = (e: BeforeUnloadEvent) => { e.preventDefault() }
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+    }
     window.addEventListener('beforeunload', handler)
     return () => window.removeEventListener('beforeunload', handler)
   }, [weightsDirty, profileDirty])
 
   const handleWeightChange = useCallback((tag: string, value: number) => {
-    setWeights(prev => prev.map(w => w.tag === tag ? { ...w, weight: value } : w))
+    setWeights((prev) => prev.map((w) => (w.tag === tag ? { ...w, weight: value } : w)))
     setWeightsDirty(true)
     setWeightsSaved(false)
   }, [])
@@ -348,7 +385,7 @@ export default function SettingsClient() {
       if (res.ok) {
         setProfileDirty(false)
         setProfileSaved(true)
-        setAuthIsPublic(profileIsPublic)  // Header 드롭다운에 즉시 반영
+        setAuthIsPublic(profileIsPublic) // Header 드롭다운에 즉시 반영
         setTimeout(() => setProfileSaved(false), 2500)
       } else {
         setProfileSaveError(true)
@@ -368,7 +405,7 @@ export default function SettingsClient() {
         headers: { Authorization: `Bearer ${sessionToken}` },
       })
       if (res.ok) {
-        const json = await res.json() as { weights: TagWeight[] }
+        const json = (await res.json()) as { weights: TagWeight[] }
         setWeights(json.weights)
         setWeightsDirty(false)
         setWeightsSaveError(false)
@@ -386,7 +423,7 @@ export default function SettingsClient() {
     return (
       <main className={styles.page}>
         <div className={styles.inner}>
-          <p className={styles.unauthMsg}>로그인 후 이용할 수 있어요.</p>
+          <p className={styles.unauthMsg}>{en ? 'Please sign in first.' : '로그인 후 이용할 수 있어요.'}</p>
         </div>
       </main>
     )
@@ -395,13 +432,15 @@ export default function SettingsClient() {
   return (
     <main id="main-content" className={styles.page}>
       <div className={styles.inner}>
-        <h1 className={styles.pageTitle}>내 설정</h1>
+        <h1 className={styles.pageTitle}>{en ? 'Settings' : '내 설정'}</h1>
 
         {/* ── Profile section ── */}
         <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>프로필 설정</h2>
+          <h2 className={styles.sectionTitle}>{en ? 'Profile settings' : '프로필 설정'}</h2>
           <p className={styles.sectionDesc}>
-            공개 프로필을 활성화하면 취향 태그, 저장한 게임, 스쿼드 기록을 링크로 공유할 수 있어요.
+            {en
+              ? 'Make your profile public to share favorite tags, saved games and squad history via a link.'
+              : '공개 프로필을 활성화하면 취향 태그, 저장한 게임, 스쿼드 기록을 링크로 공유할 수 있어요.'}
           </p>
 
           {!profileReady && <div className={styles.skeletonLine} />}
@@ -410,21 +449,30 @@ export default function SettingsClient() {
             <>
               <div className={styles.profileField}>
                 <div className={styles.profileLabelRow}>
-                  <label htmlFor="profile-display-name" className={styles.linkLabel}>닉네임</label>
+                  <label htmlFor="profile-display-name" className={styles.linkLabel}>
+                    {en ? 'Display name' : '닉네임'}
+                  </label>
                   <span className={styles.charCount} aria-hidden="true">
                     {profileDisplayName.length}/{DISPLAY_NAME_MAX}
                   </span>
                 </div>
-                <span id="display-name-limit" className={styles.srOnly}>최대 {DISPLAY_NAME_MAX}자</span>
+                <span id="display-name-limit" className={styles.srOnly}>
+                  {en ? 'Up to' : '최대'} {DISPLAY_NAME_MAX}
+                  {en ? ' characters' : '자'}
+                </span>
                 <input
                   id="profile-display-name"
                   name="display-name"
                   type="text"
                   className={styles.urlInput}
-                  placeholder="예: GamerPro123…"
+                  placeholder={en ? 'GamerPro123…' : '예: GamerPro123…'}
                   maxLength={DISPLAY_NAME_MAX}
                   value={profileDisplayName}
-                  onChange={(e) => { setProfileDisplayName(e.target.value); setProfileDirty(true); setProfileSaved(false) }}
+                  onChange={(e) => {
+                    setProfileDisplayName(e.target.value)
+                    setProfileDirty(true)
+                    setProfileSaved(false)
+                  }}
                   disabled={profileSaving}
                   autoComplete="nickname"
                   spellCheck={false}
@@ -434,21 +482,30 @@ export default function SettingsClient() {
 
               <div className={styles.profileField}>
                 <div className={styles.profileLabelRow}>
-                  <label htmlFor="profile-bio" className={styles.linkLabel}>자기소개</label>
+                  <label htmlFor="profile-bio" className={styles.linkLabel}>
+                    {en ? 'Bio' : '자기소개'}
+                  </label>
                   <span className={styles.charCount} aria-hidden="true">
                     {profileBio.length}/{BIO_MAX}
                   </span>
                 </div>
-                <span id="bio-limit" className={styles.srOnly}>최대 {BIO_MAX}자</span>
+                <span id="bio-limit" className={styles.srOnly}>
+                  {en ? 'Up to' : '최대'} {BIO_MAX}
+                  {en ? ' characters' : '자'}
+                </span>
                 <textarea
                   id="profile-bio"
                   name="bio"
                   className={styles.profileTextarea}
-                  placeholder="예: 공포 게임 전문가, RPG 수집가…"
+                  placeholder={en ? 'Horror fan, RPG collector…' : '예: 공포 게임 전문가, RPG 수집가…'}
                   maxLength={BIO_MAX}
                   rows={3}
                   value={profileBio}
-                  onChange={(e) => { setProfileBio(e.target.value); setProfileDirty(true); setProfileSaved(false) }}
+                  onChange={(e) => {
+                    setProfileBio(e.target.value)
+                    setProfileDirty(true)
+                    setProfileSaved(false)
+                  }}
                   disabled={profileSaving}
                   autoComplete="off"
                   aria-describedby="bio-limit"
@@ -461,45 +518,51 @@ export default function SettingsClient() {
                   name="is-public"
                   className={styles.toggleCheck}
                   checked={profileIsPublic}
-                  onChange={(e) => { setProfileIsPublic(e.target.checked); setProfileDirty(true); setProfileSaved(false) }}
+                  onChange={(e) => {
+                    setProfileIsPublic(e.target.checked)
+                    setProfileDirty(true)
+                    setProfileSaved(false)
+                  }}
                   disabled={profileSaving}
                 />
-                <span className={styles.toggleLabel}>프로필 공개</span>
+                <span className={styles.toggleLabel}>{en ? 'Public profile' : '프로필 공개'}</span>
               </label>
 
               <div aria-live="polite" aria-atomic="true">
-                {profileSaveError && <p className={styles.errorMsg}>저장에 실패했어요. 다시 시도해주세요.</p>}
+                {profileSaveError && (
+                  <p className={styles.errorMsg}>
+                    {en ? 'Couldn’t save. Try again.' : '저장에 실패했어요. 다시 시도해주세요.'}
+                  </p>
+                )}
               </div>
 
               <div className={styles.saveRow}>
                 <span aria-live="polite" aria-atomic="true" className={styles.savedNote}>
-                  {profileSaved ? '저장되었어요 ✓' : ''}
+                  {profileSaved ? (en ? 'Saved ✓' : '저장되었어요 ✓') : ''}
                 </span>
                 <button
                   className={styles.saveBtn}
                   onClick={handleSaveProfile}
                   disabled={!profileDirty || profileSaving}
                 >
-                  {profileSaving ? '저장 중…' : '변경 사항 저장'}
+                  {profileSaving ? (en ? 'Saving…' : '저장 중…') : en ? 'Save changes' : '변경 사항 저장'}
                 </button>
               </div>
 
-              {profileIsPublic && !profileDirty && userId && (
-                <ProfileShareLink userId={userId} />
-              )}
+              {profileIsPublic && !profileDirty && userId && <ProfileShareLink userId={userId} />}
             </>
           )}
         </section>
 
         {/* ── Steam section ── */}
         <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Steam 연동</h2>
+          <h2 className={styles.sectionTitle}>{en ? 'Link Steam' : 'Steam 연동'}</h2>
 
           {steamState === 'loading' && <div className={styles.skeletonLine} />}
 
           {steamState === 'linked' && steamId && (
             <div className={styles.steamLinked}>
-              <span className={styles.linkedBadge}>연동됨</span>
+              <span className={styles.linkedBadge}>{en ? 'Linked' : '연동됨'}</span>
               <span className={styles.steamIdDisplay}>
                 Steam ID: <code>{steamId}</code>
               </span>
@@ -507,55 +570,87 @@ export default function SettingsClient() {
           )}
 
           {steamState !== 'loading' && (
-          <div className={styles.linkForm}>
-            <label htmlFor="steam-url-settings" className={styles.linkLabel}>
-              {steamState === 'linked' ? 'Steam 계정 재연동' : 'Steam 프로필 URL 입력'}
-            </label>
-            <div className={styles.linkRow}>
-              <input
-                id="steam-url-settings"
-                name="steam-url"
-                type="url"
-                className={styles.urlInput}
-                placeholder="https://steamcommunity.com/id/…"
-                value={linkUrl}
-                onChange={(e) => setLinkUrl(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter' && linkUrl.trim()) void handleLinkSteam() }}
-                disabled={linkLoading}
-                spellCheck={false}
-                autoComplete="off"
-              />
-              <button
-                className={styles.linkBtn}
-                onClick={handleLinkSteam}
-                disabled={linkLoading || !linkUrl.trim()}
-              >
-                {linkLoading ? '연동 중…' : steamState === 'linked' ? '재연동' : '연동하기'}
-              </button>
+            <div className={styles.linkForm}>
+              <label htmlFor="steam-url-settings" className={styles.linkLabel}>
+                {steamState === 'linked'
+                  ? en
+                    ? 'Relink Steam'
+                    : 'Steam 계정 재연동'
+                  : en
+                    ? 'Enter Steam profile URL'
+                    : 'Steam 프로필 URL 입력'}
+              </label>
+              <div className={styles.linkRow}>
+                <input
+                  id="steam-url-settings"
+                  name="steam-url"
+                  type="url"
+                  className={styles.urlInput}
+                  placeholder="https://steamcommunity.com/id/…"
+                  value={linkUrl}
+                  onChange={(e) => setLinkUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && linkUrl.trim()) void handleLinkSteam()
+                  }}
+                  disabled={linkLoading}
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+                <button
+                  className={styles.linkBtn}
+                  onClick={handleLinkSteam}
+                  disabled={linkLoading || !linkUrl.trim()}
+                >
+                  {linkLoading
+                    ? en
+                      ? 'Linking…'
+                      : '연동 중…'
+                    : steamState === 'linked'
+                      ? en
+                        ? 'Relink'
+                        : '재연동'
+                      : en
+                        ? 'Link account'
+                        : '연동하기'}
+                </button>
+              </div>
+              <div aria-live="polite" aria-atomic="true">
+                {linkError && <p className={styles.errorMsg}>{linkError}</p>}
+                {linkSuccess && (
+                  <p className={styles.successMsg}>
+                    {en ? 'Steam account linked!' : 'Steam 계정이 연동되었어요!'}
+                  </p>
+                )}
+              </div>
             </div>
-            <div aria-live="polite" aria-atomic="true">
-              {linkError && <p className={styles.errorMsg}>{linkError}</p>}
-              {linkSuccess && <p className={styles.successMsg}>Steam 계정이 연동되었어요!</p>}
-            </div>
-          </div>
           )}
         </section>
 
         {/* ── Tag weights section ── */}
         <section className={styles.section}>
           <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>태그 취향 가중치</h2>
+            <h2 className={styles.sectionTitle}>{en ? 'Tag weights' : '태그 취향 가중치'}</h2>
             <button
               className={styles.reloadBtn}
               onClick={handleReloadWeights}
               disabled={weightsLoading}
-              aria-label={weightsLoading ? '새로고침 중' : '가중치 새로고침'}
+              aria-label={
+                weightsLoading
+                  ? en
+                    ? 'Refreshing'
+                    : '새로고침 중'
+                  : en
+                    ? 'Refresh weights'
+                    : '가중치 새로고침'
+              }
             >
               {weightsLoading ? '…' : '↺'}
             </button>
           </div>
           <p className={styles.sectionDesc}>
-            추천 결과에 영향을 주는 태그별 가중치입니다. 숫자를 클릭해 직접 수정하세요 (0.1 ~ 3.0).
+            {en
+              ? 'Select a number to adjust how much the tag influences your picks (0.1–3.0).'
+              : '추천 결과에 영향을 주는 태그별 가중치입니다. 숫자를 클릭해 직접 수정하세요 (0.1 ~ 3.0).'}
           </p>
 
           {!weightsReady && (
@@ -568,7 +663,9 @@ export default function SettingsClient() {
 
           {weightsReady && weights.length === 0 && !weightsLoading && (
             <p className={styles.emptyMsg}>
-              아직 피드백 기록이 없어요. 추천 결과에서 👍/👎을 누르면 취향 가중치가 쌓여요.
+              {en
+                ? 'No feedback yet. Use 👍/👎 on your picks to adjust tag weights.'
+                : '아직 피드백 기록이 없어요. 추천 결과에서 👍/👎을 누르면 취향 가중치가 쌓여요.'}
             </p>
           )}
 
@@ -586,19 +683,21 @@ export default function SettingsClient() {
               </div>
               <div aria-live="polite" aria-atomic="true">
                 {weightsSaveError && (
-                  <p className={styles.errorMsg}>저장에 실패했어요. 다시 시도해주세요.</p>
+                  <p className={styles.errorMsg}>
+                    {en ? 'Couldn’t save. Try again.' : '저장에 실패했어요. 다시 시도해주세요.'}
+                  </p>
                 )}
               </div>
               <div className={styles.saveRow}>
                 <span aria-live="polite" aria-atomic="true" className={styles.savedNote}>
-                  {weightsSaved ? '저장되었어요 ✓' : ''}
+                  {weightsSaved ? (en ? 'Saved ✓' : '저장되었어요 ✓') : ''}
                 </span>
                 <button
                   className={styles.saveBtn}
                   onClick={handleSaveWeights}
                   disabled={!weightsDirty || weightsSaving}
                 >
-                  {weightsSaving ? '저장 중…' : '변경 사항 저장'}
+                  {weightsSaving ? (en ? 'Saving…' : '저장 중…') : en ? 'Save changes' : '변경 사항 저장'}
                 </button>
               </div>
             </>

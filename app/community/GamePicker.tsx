@@ -1,4 +1,5 @@
 'use client'
+import { useEnglish } from '@/app/components/Locale'
 import { useEffect, useRef, useState } from 'react'
 import { Gamepad2, Search, X, ChevronRight } from 'lucide-react'
 import { type Game, isAppId } from '@/lib/community'
@@ -24,7 +25,10 @@ export function Cover({ game }: { game: Game }) {
 }
 type Props = { games: Game[]; select: (g: Game) => void; placeholder?: string }
 
-export function GamePicker({ games, select, placeholder = 'Steam 게임 이름 또는 AppID 검색' }: Props) {
+export function GamePicker({ games, select, placeholder: hint }: Props) {
+  const en = useEnglish()
+  const placeholder = hint ?? (en ? 'Search Steam by title or AppID' : 'Steam 게임 이름 또는 AppID 검색')
+
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [hits, setHits] = useState<Game[]>()
@@ -51,7 +55,10 @@ export function GamePicker({ games, select, placeholder = 'Steam 게임 이름 �
       const found = new Map<number, Game>()
       let ok = false
       try {
-        const res = await fetch('/api/catalog?mode=all&q=' + encodeURIComponent(q), { signal })
+        const res = await fetch(
+          (en ? '/api/catalog?lang=en&mode=all&q=' : '/api/catalog?mode=all&q=') + encodeURIComponent(q),
+          { signal },
+        )
         if (res.ok) {
           const rows: Game[] = (await res.json()).items
           for (const g of rows) found.set(g.id, g)
@@ -81,7 +88,7 @@ export function GamePicker({ games, select, placeholder = 'Steam 게임 이름 �
       clearTimeout(timer)
       abort.abort()
     }
-  }, [open, query])
+  }, [open, query, en])
   function pick(g: Game) {
     setOpen(false)
     setQuery('')
@@ -123,21 +130,27 @@ export function GamePicker({ games, select, placeholder = 'Steam 게임 이름 �
         }}
       />
       {open && (
-        <button type="button" aria-label="검색 닫기" onClick={() => setOpen(false)}>
+        <button type="button" aria-label={en ? 'Close search' : '검색 닫기'} onClick={() => setOpen(false)}>
           <X size={16} />
         </button>
       )}
       {open && (
         <div className={s.hits}>
           {!results ? (
-            <p>Steam에서 찾고 있어요…</p>
+            <p>{en ? 'Searching Steam…' : 'Steam에서 찾고 있어요…'}</p>
           ) : !results.length ? (
             <p>
               {error
-                ? '검색을 불러오지 못했어요.'
+                ? en
+                  ? 'Search failed. Please try again.'
+                  : '검색을 불러오지 못했어요.'
                 : query
-                  ? '다른 이름이나 영문명으로 검색해 보세요.'
-                  : '게임 이름을 입력하세요.'}
+                  ? en
+                    ? 'Try another title or the game’s AppID.'
+                    : '다른 이름이나 영문명으로 검색해 보세요.'
+                  : en
+                    ? 'Enter a game title.'
+                    : '게임 이름을 입력하세요.'}
             </p>
           ) : (
             results.map((g) => (

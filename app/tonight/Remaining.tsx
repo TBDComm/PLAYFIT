@@ -1,4 +1,5 @@
 'use client'
+import { useEnglish } from '@/app/components/Locale'
 
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -28,11 +29,11 @@ type Props = {
   toggle: (game: Game) => void
   close: () => void
 }
-function members(game: Title) {
-  if (!game.range) return '인원 확인 필요'
-  if (game.source === 'local') return '로컬 4명'
+function members(en: boolean, game: Title) {
+  if (!game.range) return en ? 'Check player count' : '인원 확인 필요'
+  if (game.source === 'local') return en ? '4 local players' : '로컬 4명'
   const [a, b] = game.range
-  return (a === b ? String(a) : a + '~' + b) + '명'
+  return (a === b ? String(a) : a + '~' + b) + (en ? ' players' : '명')
 }
 
 function Pages({
@@ -46,13 +47,19 @@ function Pages({
   go: (n: number) => void
   label: string
 }) {
+  const en = useEnglish()
+
   if (count < 2) return null
   return (
     <nav className={s.pages} aria-label={label}>
-      <button aria-label="첫 페이지" disabled={page === 1} onClick={() => go(1)}>
+      <button aria-label={en ? 'First page' : '첫 페이지'} disabled={page === 1} onClick={() => go(1)}>
         <ChevronsLeft size={17} />
       </button>
-      <button aria-label="이전 페이지" disabled={page === 1} onClick={() => go(page - 1)}>
+      <button
+        aria-label={en ? 'Previous page' : '이전 페이지'}
+        disabled={page === 1}
+        onClick={() => go(page - 1)}
+      >
         <ChevronLeft size={17} />
       </button>
       <form
@@ -66,20 +73,28 @@ function Pages({
         <input
           type="number"
           name="page"
-          aria-label="이동할 페이지"
+          aria-label={en ? 'Page number' : '이동할 페이지'}
           min={1}
           max={count}
           defaultValue={page}
           inputMode="numeric"
           required
         />
-        <span>/ {count.toLocaleString('ko-KR')}</span>
-        <button type="submit">이동</button>
+        <span>/ {count.toLocaleString(en ? 'en-US' : 'ko-KR')}</span>
+        <button type="submit">{en ? 'Go' : '이동'}</button>
       </form>
-      <button aria-label="다음 페이지" disabled={page === count} onClick={() => go(page + 1)}>
+      <button
+        aria-label={en ? 'Next page' : '다음 페이지'}
+        disabled={page === count}
+        onClick={() => go(page + 1)}
+      >
         <ChevronRight size={17} />
       </button>
-      <button aria-label="마지막 페이지" disabled={page === count} onClick={() => go(count)}>
+      <button
+        aria-label={en ? 'Last page' : '마지막 페이지'}
+        disabled={page === count}
+        onClick={() => go(count)}
+      >
         <ChevronsRight size={17} />
       </button>
     </nav>
@@ -87,6 +102,8 @@ function Pages({
 }
 
 export default function Remaining({ filters, excluded, total, list, busy, toggle, close }: Props) {
+  const en = useEnglish()
+
   const [page, go] = useState(1)
   const [order, sort] = useState('title')
   const [retry, refresh] = useState(0)
@@ -133,57 +150,67 @@ export default function Remaining({ filters, excluded, total, list, busy, toggle
     >
       <div className={s.remHead}>
         <h2 id="remaining-title">
-          남은 게임 <em>{remaining.toLocaleString('ko-KR')}</em>
+          {en ? 'More games' : '남은 게임'} <em>{remaining.toLocaleString(en ? 'en-US' : 'ko-KR')}</em>
         </h2>
         <button onClick={close}>
           <ArrowUp size={16} />
-          추천으로 돌아가기
+          {en ? 'Back to picks' : '추천으로 돌아가기'}
         </button>
       </div>
       <div className={s.remBar}>
         <span aria-live="polite">
           {result && remaining > 0
-            ? (offset + 1).toLocaleString('ko-KR') +
+            ? (offset + 1).toLocaleString(en ? 'en-US' : 'ko-KR') +
               '–' +
-              (offset + result.games.length).toLocaleString('ko-KR') +
-              '번째 · '
+              (offset + result.games.length).toLocaleString(en ? 'en-US' : 'ko-KR') +
+              (en ? ' · ' : '번째 · ')
             : null}
-          처음 추천한 8개 제외
+          {en ? 'Excludes the first 8 picks' : '처음 추천한 8개 제외'}
         </span>
         <select
-          aria-label="남은 게임 정렬"
+          aria-label={en ? 'Sort remaining games' : '남은 게임 정렬'}
           value={order}
           onChange={(e) => {
             sort(e.target.value)
             go(1)
           }}
         >
-          <option value="title">게임명순</option>
-          <option value="recent">AppID 높은 순</option>
-          <option value="oldest">AppID 낮은 순</option>
+          <option value="title">{en ? 'Title' : '게임명순'}</option>
+          <option value="recent">{en ? 'Highest AppID' : 'AppID 높은 순'}</option>
+          <option value="oldest">{en ? 'Lowest AppID' : 'AppID 낮은 순'}</option>
         </select>
       </div>
-      <Pages {...navigation} label="남은 게임 페이지 상단" />
+      <Pages {...navigation} label={en ? 'Top pagination' : '남은 게임 페이지 상단'} />
       {!active && (
         <p className={s.remWait} role="status">
-          남은 게임을 불러오고 있어요…
+          {en ? 'Loading more games…' : '남은 게임을 불러오고 있어요…'}
         </p>
       )}
       {active?.error && (
         <div role="alert" className={s.empty}>
-          <p>목록을 불러오지 못했어요.</p>
+          <p>{en ? 'Couldn’t load games.' : '목록을 불러오지 못했어요.'}</p>
           <button
             onClick={() => {
               receive(undefined)
               refresh((x) => x + 1)
             }}
           >
-            <RotateCcw size={15} /> 다시 시도
+            <RotateCcw size={15} /> {en ? 'Retry' : '다시 시도'}
           </button>
         </div>
       )}
-      {result?.fallback && <p className={s.note}>일부 게임의 가격과 평가는 Steam에서 확인해 주세요.</p>}
-      {result && remaining === 0 && <p className={s.note}>현재 조건에 맞는 게임을 모두 봤어요.</p>}
+      {result?.fallback && (
+        <p className={s.note}>
+          {en
+            ? 'Check Steam for missing prices and reviews.'
+            : '일부 게임의 가격과 평가는 Steam에서 확인해 주세요.'}
+        </p>
+      )}
+      {result && remaining === 0 && (
+        <p className={s.note}>
+          {en ? 'You’ve reached the end of these results.' : '현재 조건에 맞는 게임을 모두 봤어요.'}
+        </p>
+      )}
       {result && (
         <ul className={s.remList}>
           {result.games.map((g) => {
@@ -197,35 +224,55 @@ export default function Remaining({ filters, excluded, total, list, busy, toggle
                       {g.title} <ArrowUpRight size={14} />
                     </strong>
                     <span>
-                      {g.price} · {members(g)} · {g.mode}
+                      {g.price} · {members(en, g)} · {g.mode}
                     </span>
                     <small>
-                      {g.minutes === 30 ? '30분' : g.minutes === 60 ? '1시간' : '2시간 이상'} 권장
+                      {g.minutes === 30
+                        ? en
+                          ? '30 min'
+                          : '30분'
+                        : g.minutes === 60
+                          ? en
+                            ? '1 hour'
+                            : '1시간'
+                          : en
+                            ? '2+ hours'
+                            : '2시간 이상'}{' '}
+                      {en ? 'session' : '권장'}
                       {g.plan !== g.mode ? ' · ' + g.plan : ''}
                       {g.reviews && g.positive !== undefined
-                        ? ' · 긍정 ' + g.positive + '% (' + g.reviews.toLocaleString('ko-KR') + '건)'
+                        ? (en ? ' · Positive ' : ' · 긍정 ') +
+                          g.positive +
+                          '% (' +
+                          g.reviews.toLocaleString(en ? 'en-US' : 'ko-KR') +
+                          (en ? ' reviews)' : '건)')
                         : ''}
                     </small>
                   </div>
                 </a>
                 <button
-                  aria-label={g.title + (selected ? ' 후보 빼기' : ' 후보 담기')}
+                  aria-label={
+                    g.title + (selected ? (en ? ' Remove' : ' 후보 빼기') : en ? ' Shortlist' : ' 후보 담기')
+                  }
                   aria-pressed={selected}
                   onClick={() => toggle(g)}
                   disabled={busy || (!selected && list.length >= 8)}
                 >
                   {selected ? <Check size={16} /> : <Plus size={16} />}
-                  <span>{selected ? '담았어요' : '후보 담기'}</span>
+                  <span>{selected ? (en ? 'Added' : '담았어요') : en ? 'Shortlist' : '후보 담기'}</span>
                 </button>
               </li>
             )
           })}
         </ul>
       )}
-      {result && <Pages {...navigation} label="남은 게임 페이지 하단" />}
+      {result && <Pages {...navigation} label={en ? 'Bottom pagination' : '남은 게임 페이지 하단'} />}
       <div className={s.remFoot}>
-        <a href="#shortlist">후보 {list.length}개 · 뽑기 / 투표 ↑</a>
-        <button onClick={close}>목록 접기</button>
+        <a href="#shortlist">
+          {en ? 'Shortlist' : '후보'} {list.length}
+          {en ? ' · draw / vote ↑' : '개 · 뽑기 / 투표 ↑'}
+        </a>
+        <button onClick={close}>{en ? 'Collapse list' : '목록 접기'}</button>
       </div>
     </section>
   )

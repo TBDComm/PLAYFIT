@@ -1,5 +1,6 @@
+import { alternates } from '@/lib/locale'
 import DiscoverLinks from '@/app/components/DiscoverLinks'
-import {notFound} from 'next/navigation'
+import { notFound } from 'next/navigation'
 import PublisherScript from '@/app/components/PublisherScript'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -11,16 +12,12 @@ import styles from './page.module.css'
 // ── Static params ─────────────────────────────────────────────────────────────
 
 export function generateStaticParams() {
-  return getAllSlugs().map(slug => ({ slug }))
+  return getAllSlugs().map((slug) => ({ slug }))
 }
 
 // ── Metadata ──────────────────────────────────────────────────────────────────
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const entry = getPost(slug)
 
@@ -32,14 +29,19 @@ export async function generateMetadata({
   return {
     title: `${meta.title} | Guildeline`,
     description: meta.description,
-    twitter:{card:'summary_large_image',title:meta.title,description:meta.description,images:['/hub-art/camp.png']},
-    alternates: { canonical: `/blog/${slug}` },
+    twitter: {
+      card: 'summary_large_image',
+      title: meta.title,
+      description: meta.description,
+      images: ['/hub-art/camp.png'],
+    },
+    alternates: alternates('/blog/' + slug, false),
     openGraph: {
       title: meta.title,
       description: meta.description,
       type: 'article',
-      url: '/blog/'+slug,
-      images:['/hub-art/camp.png'],
+      url: '/blog/' + slug,
+      images: ['/hub-art/camp.png'],
       publishedTime: meta.publishedAt,
     },
   }
@@ -54,11 +56,7 @@ function formatDate(iso: string): string {
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
-export default async function BlogPostPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}) {
+export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const entry = getPost(slug)
 
@@ -100,11 +98,7 @@ export default async function BlogPostPage({
         <JsonLd data={jsonLd} />
 
         <Breadcrumb
-          items={[
-            { label: '홈', href: '/' },
-            { label: '블로그', href: '/blog' },
-            { label: meta.title },
-          ]}
+          items={[{ label: '홈', href: '/' }, { label: '블로그', href: '/blog' }, { label: meta.title }]}
         />
 
         <header className={styles.postHeader}>
@@ -117,8 +111,10 @@ export default async function BlogPostPage({
                 마지막 업데이트 {formatDate(meta.updatedAt)}
               </time>
             )}
-            {meta.tags.map(tag => (
-              <span key={tag} className={styles.tag}>{tag}</span>
+            {meta.tags.map((tag) => (
+              <span key={tag} className={styles.tag}>
+                {tag}
+              </span>
             ))}
           </div>
           <h1 className={styles.title}>{meta.title}</h1>
@@ -129,12 +125,15 @@ export default async function BlogPostPage({
           <PublisherScript />
           <Content />
         </article>
-        <DiscoverLinks article={slug}/>
-
+        <DiscoverLinks article={slug} />
 
         <div className={styles.footer}>
-          <Link href="/blog" className={styles.backLink}>← 블로그 목록으로</Link>
-          <Link href="/" className={styles.ctaLink}>내 취향 게임 찾기 →</Link>
+          <Link href="/blog" className={styles.backLink}>
+            ← 블로그 목록으로
+          </Link>
+          <Link href="/" className={styles.ctaLink}>
+            내 취향 게임 찾기 →
+          </Link>
         </div>
       </div>
     </main>

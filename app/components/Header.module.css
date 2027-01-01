@@ -610,3 +610,23 @@
     min-width: 180px;
   }
 }
+
+.authFloat {gap: 10px}
+.language {
+  display: inline-flex; align-items:center; gap:6px; min-height:36px;
+  font-size:.82rem; font-weight:600; color:var(--text-primary); background:#15181f;
+  padding:6px 11px; border-radius:var(--radius); border:1px solid var(--border);
+}
+.language:hover, .language:focus-visible {color:var(--accent);border-color:currentColor}
+@media(max-width: 680px) {
+ .authFloat {gap:6px;right:4%;top:12px}
+ .language {padding:5px 8px;min-height:34px;font-size:.76rem}
+ .language svg, .steamHeaderBtn span {display:none}
+ .steamHeaderBtn {padding:0 8px}
+ .loginBtn {padding:7px 11px}
+}
+@media(max-width: 375px) {
+ .authFloat {right:2%}
+ .menuWrap{gap:4px}
+ .language,.loginBtn {font-size:.7rem;padding:6px}
+}

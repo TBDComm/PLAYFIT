@@ -1,3 +1,5 @@
+'use client'
+import { useEnglish } from '@/app/components/Locale'
 import styles from './loading.module.css'
 
 // 실제 카드 수가 결정되기 전 표시할 skeleton 카드 수
@@ -44,8 +46,14 @@ function SkeletonCard() {
 }
 
 export default function ResultLoading() {
+  const en = useEnglish()
+
   return (
-    <main className={styles.main} aria-busy="true" aria-label="추천 결과 불러오는 중">
+    <main
+      className={styles.main}
+      aria-busy="true"
+      aria-label={en ? 'Loading results' : '추천 결과 불러오는 중'}
+    >
       {/* Header */}
       <header className={styles.header}>
         <div className={`${styles.backLinkBone} ${styles.bone}`} />

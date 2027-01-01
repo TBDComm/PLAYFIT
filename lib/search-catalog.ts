@@ -37,18 +37,18 @@ async function readParts(keys: string[]): Promise<Part[]> {
   if (error) console.warn('Search backup in use', error.code)
   return data || []
 }
-function categoryRows(boards: Boards) {
+function categoryRows(boards: Boards, en = false) {
   return Object.entries(boards)
     .map(([genre, board]) => ({
-      name: genreNames[genre],
+      name: en ? genre : genreNames[genre],
       slug: genreSlug(genre),
       ...board,
     }))
     .sort((a, b) => b.count - a.count)
 }
-export const getCategories = cache(async () => {
+export const getCategories = cache(async (en = false) => {
   const [row] = await readParts(['genres'])
-  return categoryRows((row?.payload as Boards) || backupBoards)
+  return categoryRows((row?.payload as Boards) || backupBoards, en)
 })
 export async function sitemapCatalog() {
   const parts = await readParts(['ids', 'genres'])
