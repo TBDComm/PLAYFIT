@@ -11,6 +11,7 @@ export default function Footer() {
       <nav className={styles.links} aria-label="Footer links">
         <Link href="/tonight">{en ? 'Game night' : '오늘 뭐 하지?'}</Link>
         <Link href="/games">{en ? 'Multiplayer games' : '멀티게임 목록'}</Link>
+        <Link href="/community/board">{en ? 'Forum' : '자유게시판'}</Link>
         <Link href="/genre">{en ? 'Browse genres' : '장르별 탐색'}</Link>
         <Link href="/blog">{en ? 'Guides & picks' : '블로그 & 게임 추천'}</Link>
         <span className={styles.sep} aria-hidden="true">

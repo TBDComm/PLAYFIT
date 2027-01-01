@@ -162,9 +162,12 @@
 }
 .tabs {
   border-bottom: 1px solid var(--line);
-  gap: 32px;
+  gap: clamp(10px, 2vw, 26px);
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 .tabs a {
+  white-space: nowrap;
   border-bottom: 3px solid transparent;
   font-size: 1.09rem;
   color: var(--muted);
@@ -759,7 +762,7 @@
     gap: 14px;
   }
   .tabs {
-    gap: clamp(14px, 5vw, 28px);
+    gap: clamp(8px, 3vw, 16px);
   }
   .tabs a {
     font-size: 0.97rem;
@@ -767,7 +770,13 @@
     padding-bottom: 11px;
   }
   .tabs a svg {
-    width: 16px;
+    display: none;
+  }
+  .tabs button {
+    min-width: 22px;
+  }
+  .tabs a {
+    font-size: clamp(0.78rem, 3.5vw, 0.95rem);
   }
   .filters .search {
     flex-basis: 100%;
@@ -863,7 +872,7 @@
     display: none;
   }
   .tabs {
-    gap: 13px;
+    gap: 9px;
   }
   .dialog .pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));

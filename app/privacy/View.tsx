@@ -141,6 +141,16 @@ export function localized(en: boolean) {
         <h2>{en ? '4. Retention and deletion' : '4. 개인정보 보관 및 삭제'}</h2>
         <p>
           {en
+            ? 'Forum posts, images, game choices and replies are public and may appear in search results under a player alias. We store them with your account until you delete the content or your account. We also associate likes, blocks, reports and posting limits with your account. Moderators can review reports and hide content. Blocking filters your own forum view. Previously issued image links expire after two minutes.'
+            : '자유게시판의 글, 사진, 게임 후보와 댓글은 작성자 별칭과 함께 공개되며 검색 결과에 노출될 수 있습니다. 게시물은 직접 삭제하거나 계정을 삭제할 때까지 계정과 연결해 보관합니다. 추천, 차단, 신고와 작성 횟수 제한 정보도 계정과 연결합니다. 관리자는 신고를 검토하고 게시물을 숨길 수 있습니다. 차단은 내 게시판 화면에 적용됩니다. 이미 발급된 사진 링크는 2분 후 만료됩니다.'}
+        </p>
+        <p>
+          {en
+            ? 'Forum polls use your account as the creator. A random browser identifier is used to count votes. We use browser session storage to avoid counting repeated views in the same tab.'
+            : '게시판 투표는 작성자 계정과 연결하며, 투표자에게는 브라우저별 무작위 식별자를 부여합니다. 같은 탭에서 조회수를 중복 집계하지 않기 위해 브라우저 세션 저장소를 사용합니다.'}
+        </p>
+        <p>
+          {en
             ? 'Supabase stores poll choices, random creator and voter identifiers, and votes. Polls exclude Steam addresses. Anyone with the link can see choices and totals. Access ends after 24 hours and expired data is deleted when the next poll is created.'
             : '친구 투표는 게임 후보와 생성자의 무작위 식별자, 투표자의 무작위 식별자와 선택을 Supabase에 저장합니다. Steam 주소는 투표에 포함하지 않습니다. 링크를 가진 사람은 후보와 합계를 확인할 수 있습니다. 생성 후 24시간이 지나면 접근이 차단되며 다음 투표 생성 시 만료된 데이터가 삭제됩니다.'}
         </p>

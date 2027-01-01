@@ -516,10 +516,10 @@ export default function Community() {
   }, [load, room])
   useEffect(() => {
     fail('')
-    show(0)
+    show(query.get('create') === '1' && !room ? 1 : 0)
     filter('')
     restrict(false)
-  }, [room, gameId, tab])
+  }, [room, gameId, tab, query])
   const act: Action = async (body) => {
     if (!token) {
       login()
@@ -589,6 +589,10 @@ export default function Community() {
       <div className={s.layout}>
         <div className={s.content}>
           <nav className={s.tabs} aria-label={en ? 'Community navigation' : '커뮤니티 메뉴'}>
+            <Link href={'/community/board' + (gameId ? '?game=' + gameId : '')}>
+              <MessagesSquare />
+              {en ? 'Forum' : '자유게시판'}
+            </Link>
             <Link
               aria-current={!reviews && !mine ? 'page' : undefined}
               scroll={false}

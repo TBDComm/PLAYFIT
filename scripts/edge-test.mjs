@@ -10,6 +10,12 @@ for (const path of [
   '/settings',
   '/community',
   '/api/community',
+  '/api/board',
+  '/api/board/image?id=example',
+  '/community/board?sort=mod',
+  '/community/board?sort=mine',
+  '/en/community/board?category=tip',
+  '/community/board/aaa',
   '/api/polls',
   '/api/tonight',
   '/api/saved-games',
@@ -43,6 +49,8 @@ assert.equal(
   '/api/catalog?mode=multi&page=1&lang=en',
 )
 
+assert.equal(cachePlan(request('/community/board')).retain, 10)
+assert.equal(cachePlan(request('/en/community/board', { headers: { cookie: 'sb-auth-token=x' } })), null)
 let now = 1000000,
   fills = 0,
   reads = 0,

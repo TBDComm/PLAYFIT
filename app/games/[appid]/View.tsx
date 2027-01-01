@@ -288,6 +288,7 @@ export function localized(en: boolean) {
             {note && <p className={styles.advice}>{note.note}</p>}
             <div className={styles.actions}>
               <Link href={room}>{en ? 'Find or host a party' : '파티 찾기 · 방 만들기'}</Link>
+              <Link prefetch={false} href={'/community/board?game='+appid}>{en ? 'Discussions' : '게임 이야기'}</Link>
               <Link href={room + '&tab=reviews'}>
                 {stats?.count && stats.average
                   ? '★ ' + stats.average.toFixed(1) + ' / 5 · ' + stats.count + (en ? ' players' : '명')

@@ -1,3 +1,4 @@
+import { serviceSupabase as db } from '@/lib/supabase'
 import { pagesFor, catalogPath } from '@/lib/catalog-pages'
 import { MetadataRoute } from 'next'
 import { sitemapCatalog } from '@/lib/search-catalog'
@@ -9,7 +10,17 @@ export const dynamic = 'force-dynamic'
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://guildeline.com'
 
 export async function GET() {
-  const { categories, searchIds, refreshedAt, source } = await sitemapCatalog()
+  const [{ categories, searchIds, refreshedAt, source }, discussions] = await Promise.all([
+    sitemapCatalog(),
+    db
+      .from('board_entries')
+      .select('id')
+      .is('thread', null)
+      .eq('hidden', false)
+      .order('created', { ascending: false })
+      .limit(500)
+      .abortSignal(AbortSignal.timeout(2200)),
+  ])
   const blogRoutes: MetadataRoute.Sitemap = allPosts.map((post) => ({
     url: `${baseUrl}/blog/${post.slug}`,
     lastModified: new Date(post.updatedAt ?? post.publishedAt),
@@ -21,6 +32,8 @@ export async function GET() {
     { url: `${baseUrl}/`, changeFrequency: 'weekly', priority: 1.0 },
     { url: `${baseUrl}/tonight`, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${baseUrl}/community`, changeFrequency: 'daily', priority: 0.9 },
+    { url: baseUrl + '/community/board', changeFrequency: 'daily', priority: 0.8 },
+    ...(discussions.data ?? []).map((p) => ({ url: baseUrl + '/community/board/' + p.id })),
     { url: `${baseUrl}/squad`, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${baseUrl}/genre`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${baseUrl}/blog`, changeFrequency: 'weekly', priority: 0.8 },

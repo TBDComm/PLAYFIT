@@ -9,7 +9,7 @@ import { type Game } from '@/lib/community'
 import s from '../../night.module.css'
 
 type Poll = { games: Game[]; counts: Record<string, number>; mine: number | null; expires: string }
-export default function Ballot({ id }: { id: string }) {
+export default function Ballot({ id, embedded = false }: { id: string; embedded?: boolean }) {
   const en = useEnglish()
 
   const [poll, set] = useState<Poll>()
@@ -38,6 +38,10 @@ export default function Ballot({ id }: { id: string }) {
         if (res.status === 404) {
           set(undefined)
           close(true)
+          if (embedded) {
+            fail('')
+            return
+          }
         }
         if (res.ok) {
           set(data)
@@ -53,7 +57,7 @@ export default function Ballot({ id }: { id: string }) {
         }
       }
     },
-    [id, en],
+    [id, en, embedded],
   )
   useEffect(() => {
     if (done) return
@@ -83,13 +87,16 @@ export default function Ballot({ id }: { id: string }) {
   const top = poll?.games.filter((g) => poll.counts[g.id] === best) ?? []
   return (
     <section className={s.ballot}>
-      <div className={s.art}>
-        <span>GAME NIGHT　/　VOTE</span>
-        <h1>{en ? 'Game night' : '오늘 뭐 하지?'}</h1>
-      </div>
+      {!embedded && (
+        <div className={s.art}>
+          <span>GAME NIGHT　/　VOTE</span>
+          <h1>{en ? 'Game night' : '오늘 뭐 하지?'}</h1>
+        </div>
+      )}
       <div className={s.inside}>
         {error && <p role="alert">{error}</p>}
-        {!poll && !error && <p>{en ? 'Loading poll…' : '투표를 불러오는 중…'}</p>}
+        {embedded && done && <p>{en ? 'This 24-hour poll has closed.' : '24시간 투표가 종료됐어요.'}</p>}
+        {!poll && !error && !done && <p>{en ? 'Loading poll…' : '투표를 불러오는 중…'}</p>}
         {poll && (
           <>
             <h2 aria-live="polite">
@@ -146,16 +153,20 @@ export default function Ballot({ id }: { id: string }) {
                 {en ? 'Break the tie at random →' : '공동 1위 중 하나 뽑으러 가기 →'}
               </Link>
             )}
-            <button className={s.secondary} onClick={share}>
-              <Link2 size={18} />
-              {en ? 'Copy poll link' : '투표 링크 복사'}
-            </button>
+            {!embedded && (
+              <button className={s.secondary} onClick={share}>
+                <Link2 size={18} />
+                {en ? 'Copy poll link' : '투표 링크 복사'}
+              </button>
+            )}
             <p role="status">{copied}</p>
           </>
         )}
-        <Link className={s.return} href="/tonight">
-          {en ? '← Pick new games' : '← 새 게임 고르기'}
-        </Link>
+        {!embedded && (
+          <Link className={s.return} href="/tonight">
+            {en ? '← Pick new games' : '← 새 게임 고르기'}
+          </Link>
+        )}
       </div>
     </section>
   )

@@ -11,7 +11,7 @@ export default function NavLogo() {
   const pathname = usePathname().replace(/^\/en(?=\/|$)/, '') || '/'
 
   // Home page already has the large GUILDELINE wordmark — no logo needed
-  if (pathname === '/' || pathname === '/community' || pathname.startsWith('/tonight')) return null
+  if (pathname === '/' || pathname.startsWith('/community') || pathname.startsWith('/tonight')) return null
 
   return (
     <div className={styles.bar}>
