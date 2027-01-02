@@ -83,7 +83,9 @@ function RoomMeta({ r }: { r: Room }) {
     <div className={s.meta}>
       <span>
         <Clock3 />
-        {schedule(en, r.starts_at)}
+        <time suppressHydrationWarning dateTime={r.starts_at}>
+          {schedule(en, r.starts_at)}
+        </time>
       </span>
       <span>
         <Mic />
@@ -295,7 +297,9 @@ function Post({ review: v, showGame }: { review: Review; showGame: boolean }) {
         </strong>
         <span>{optionLabel(v.team, en)}</span>
         <span>{v.mine ? (en ? 'Your review' : '내 평가') : v.author}</span>
-        <span>{new Date(v.updated_at).toLocaleDateString(en ? 'en-US' : 'ko-KR')}</span>
+        <span suppressHydrationWarning>
+          {new Date(v.updated_at).toLocaleDateString(en ? 'en-US' : 'ko-KR')}
+        </span>
         {!v.mine && (
           <Report
             id={
@@ -425,7 +429,13 @@ function Rating({
   )
 }
 
-export default function Community() {
+export default function Community({
+  initial,
+  picks,
+}: {
+  initial?: Feed
+  picks: { appid: number; title: string; votes: number; score: number }[]
+}) {
   const en = useEnglish()
 
   const router = useRouter()
@@ -445,7 +455,9 @@ export default function Community() {
   const [busy, setBusy] = useState(false)
   const [problem, warn] = useState('')
   const [error, fail] = useState('')
-  const [snapshot, setSnapshot] = useState<{ key: string; data: Feed }>()
+  const [snapshot, setSnapshot] = useState<{ key: string; data: Feed } | undefined>(
+    initial ? { key: '0//false/', data: initial } : undefined,
+  )
   const current = useRef<AbortController | null>(null)
   const key = [gameId, room, mine, session?.user.id].join('/')
   const feed = snapshot?.key === key ? snapshot.data : undefined
@@ -574,11 +586,11 @@ export default function Community() {
           <span>
             <MessagesSquare size={17} /> COMMUNITY
           </span>
-          <h1>{en ? 'Party lounge' : '파티 라운지'}</h1>
+          <h1>{en ? 'Steam party lounge' : '스팀 멀티플레이 파티 모집'}</h1>
           <p>
             {en
               ? 'Meet people to play with and share how each game feels with friends.'
-              : '함께할 팀원을 찾고, 게임마다 달랐던 멀티플레이 경험을 나눠요.'}
+              : '지금 같이 할 사람을 찾거나, 매주 만날 게임 친구를 구해 보세요.'}
           </p>
         </div>
         <button className={s.primary} onClick={create}>
@@ -589,6 +601,9 @@ export default function Community() {
       <div className={s.layout}>
         <div className={s.content}>
           <nav className={s.tabs} aria-label={en ? 'Community navigation' : '커뮤니티 메뉴'}>
+            <Link prefetch={false} href={'/community/friends' + (gameId ? '?game=' + gameId : '')}>
+              {en ? 'Friends' : '친구 찾기'}
+            </Link>
             <Link href={'/community/board' + (gameId ? '?game=' + gameId : '')}>
               <MessagesSquare />
               {en ? 'Forum' : '자유게시판'}
@@ -823,6 +838,45 @@ export default function Community() {
           )}
         </div>
         <aside className={s.rail}>
+          <section className={s.side}>
+            <h2>
+              <UsersRound size={20} />
+              {en ? 'Find gaming friends' : '게임 친구 찾기'}
+            </h2>
+            <p className={s.helper}>
+              {en
+                ? 'Meet regular teammates by schedule and mic preference.'
+                : '접속 시간과 마이크 조건이 맞는 친구를 찾아보세요. 금요일 정기 모임도 열 수 있어요.'}
+            </p>
+            <Link
+              className={s.more}
+              prefetch={false}
+              href={'/community/friends' + (gameId ? '?game=' + gameId : '')}
+            >
+              {en ? 'Find a regular group →' : '친구 모집글 보기 →'}
+            </Link>
+          </section>
+          <section className={s.side}>
+            <h2>
+              <Star size={20} />
+              {en ? 'Most reviewed · 30 days' : '최근 30일 인기 멀티게임'}
+            </h2>
+            <p className={s.helper}>
+              {en
+                ? 'Games with at least three ratings, ranked by rating count.'
+                : '평가 3개 이상인 게임을 평가 참여자 수 순으로 보여 드려요.'}
+            </p>
+            {picks.map((p, i) => (
+              <Link className={s.more} prefetch={false} key={p.appid} href={'/games/' + p.appid}>
+                {i + 1}. {p.title} · ★ {Number(p.score).toFixed(1)} ({p.votes})
+              </Link>
+            ))}
+            {!picks.length && (
+              <Link className={s.more} href="/community?tab=reviews">
+                {en ? 'Rate a game you played →' : '함께한 게임 평가하기 →'}
+              </Link>
+            )}
+          </section>
           <section className={s.side}>
             <h2>
               <Gamepad2 size={22} />{' '}

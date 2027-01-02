@@ -1,4 +1,5 @@
 type Article = {
+  body?:string
   slug: string
   title: string
   description: string
@@ -19,7 +20,7 @@ export function guideFeed(allPosts: readonly Article[], en: boolean) {
       <title>${xml(post.title)}</title>
       <link>${link}</link>
       <guid isPermaLink="true">${link}</guid>
-      <description>${xml(post.description)}</description>
+      <description>${xml([post.description,post.body].filter(Boolean).join('\n\n'))}</description>
       ${post.publishedAt ? '<pubDate>' + new Date(post.publishedAt).toUTCString() + '</pubDate>' : ''}
       ${(post.tags || []).map((tag) => '<category>' + xml(tag) + '</category>').join('')}
     </item>`

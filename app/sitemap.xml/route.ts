@@ -14,7 +14,7 @@ export async function GET() {
     sitemapCatalog(),
     db
       .from('board_entries')
-      .select('id')
+      .select('id,created,edited')
       .is('thread', null)
       .eq('hidden', false)
       .order('created', { ascending: false })
@@ -32,8 +32,12 @@ export async function GET() {
     { url: `${baseUrl}/`, changeFrequency: 'weekly', priority: 1.0 },
     { url: `${baseUrl}/tonight`, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${baseUrl}/community`, changeFrequency: 'daily', priority: 0.9 },
+    { url: baseUrl + '/community/friends', changeFrequency: 'daily', priority: 0.9 },
     { url: baseUrl + '/community/board', changeFrequency: 'daily', priority: 0.8 },
-    ...(discussions.data ?? []).map((p) => ({ url: baseUrl + '/community/board/' + p.id })),
+    ...(discussions.data ?? []).map((p) => ({
+      url: baseUrl + '/community/board/' + p.id,
+      lastModified: p.edited || p.created,
+    })),
     { url: `${baseUrl}/squad`, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${baseUrl}/genre`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${baseUrl}/blog`, changeFrequency: 'weekly', priority: 0.8 },
@@ -51,7 +55,8 @@ export async function GET() {
     ...Array.from({ length: pagesFor(searchIds.length) }, (_, i) => ({ url: baseUrl + catalogPath(i + 1) })),
     ...searchIds.map((id) => ({ url: baseUrl + '/games/' + id })),
   ]
-  const translated: MetadataRoute.Sitemap = routes.map(({ url }) => ({
+  const translated: MetadataRoute.Sitemap = routes.map(({ url, lastModified }) => ({
+    lastModified,
     url: baseUrl + '/en' + (url === baseUrl + '/' ? '' : url.slice(baseUrl.length)),
   }))
   const xml = [...routes, ...translated]
@@ -77,6 +82,7 @@ export async function GET() {
         'Content-Type': 'application/xml; charset=utf-8',
         'Cache-Control': 'no-store',
         'X-Search-Catalog': source,
+        'X-Board-Sitemap': discussions.error ? 'unavailable' : 'ok',
         'X-Search-Updated-At': refreshedAt,
       },
     },

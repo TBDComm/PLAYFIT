@@ -127,6 +127,9 @@ export function localized(en: boolean) {
                   <Link href={'/games/' + g.id} prefetch={false}>
                     {en ? 'Similar games' : '비슷한 게임'}
                   </Link>
+                  <Link prefetch={false} href={'/community/friends?game=' + g.id}>
+                    {en ? 'Find gaming friends' : '게임 친구 찾기'}
+                  </Link>
                   <Link href={'/community?game=' + g.id}>{en ? 'Find a party' : '파티 찾기'}</Link>
                   <Link href={'/community?tab=reviews&game=' + g.id}>
                     {en ? 'Ratings & reviews' : '평점과 후기'}

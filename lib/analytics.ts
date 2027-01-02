@@ -15,15 +15,21 @@ function entry() {
     if (cached) return JSON.parse(cached)
     const path = location.pathname
     const landing =
-      /^\/(?:games\/\d+|(?:blog|recommend|genre)\/[\w-]+|community|tonight|genre|blog|squad)?$/.test(path)
+      /^\/(?:en\/)?(?:games\/\d+|(?:blog|recommend|genre)\/[\w-]+|community(?:\/(?:board|friends))?|tonight|genre|blog|squad)?$/.test(
+        path,
+      )
         ? path
         : 'other'
     const host = document.referrer ? new URL(document.referrer).hostname : ''
     const source = /^(www\.)?google\.(com|co\.kr|co\.jp|[a-z]{2})$/.test(host)
       ? 'google'
-      : host
-        ? 'other'
-        : 'direct'
+      : /(^|\.)naver\.com$/.test(host)
+        ? 'naver'
+        : /(^|\.)bing\.com$/.test(host)
+          ? 'bing'
+          : host
+            ? 'other'
+            : 'direct'
     const values = { entry_page: landing, entry_channel: source }
     sessionStorage.setItem(key, JSON.stringify(values))
     return values

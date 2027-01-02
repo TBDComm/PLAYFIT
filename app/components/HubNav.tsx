@@ -1,5 +1,6 @@
 'use client'
 import { useEnglish } from '@/app/components/Locale'
+import {MatchNotice} from '../community/board/Friends'
 import Image from 'next/image'
 import Link from '@/app/components/Locale'
 import styles from '../discovery.module.css'
@@ -35,6 +36,7 @@ export default function HubNav({
           <Link href="/blog">{en ? 'Guides' : '게임 가이드'}</Link>
         </nav>
       </div>
+      {community&&<MatchNotice/>}
     </header>
   )
 }

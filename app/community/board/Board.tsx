@@ -24,6 +24,9 @@ import {
 } from 'lucide-react'
 import Link, { useEnglish } from '@/app/components/Locale'
 import { useAuth } from '@/app/context/AuthContext'
+import { friends } from '@/lib/friends'
+import { trackEvent } from '@/lib/analytics'
+import { Finder, Details, Weekend } from './Friends'
 import { board, boardUrl, type BoardData, type Filter, type Topic } from '@/lib/board'
 import { localPath } from '@/lib/locale'
 import { type Game } from '@/lib/community'
@@ -75,6 +78,9 @@ export default function Board({ initial, filter: f }: { initial: BoardData | nul
   const user = session?.user.id
   const data = sync.user === user ? sync.data : null
   const post = f.id ? data?.items[0] : undefined
+  const finder = f.category === 'friend'
+  const [library, compare] = useState<{ uid?: string; games: Set<number> }>()
+  const owned = library?.uid === user ? library?.games : undefined
   const [draft, write] = useState<Draft>()
   const [busy, wait] = useState(false),
     [loading, load] = useState(false)
@@ -168,6 +174,9 @@ export default function Board({ initial, filter: f }: { initial: BoardData | nul
         return null
       }
       const op = String(payload.action)
+      if (op === 'post')
+        trackEvent(payload.category === 'friend' ? 'friend_listing_created' : 'forum_post_created')
+      if (op === 'reply' && post?.schedule) trackEvent('friend_reply')
       if (op === 'post' || op === 'edit') location.assign(localPath(board + '/' + result.id, en))
       else if (f.id && payload.id === f.id && ['block', 'delete', 'hide'].includes(op))
         location.assign(localPath(board, en))
@@ -188,7 +197,7 @@ export default function Board({ initial, filter: f }: { initial: BoardData | nul
     }
   }
   const commands = { act, busy, logged: !!token }
-  const privateTab = f.sort === 'mine' || f.sort === 'mod'
+  const privateTab = f.sort === 'matches' || f.sort === 'mine' || f.sort === 'mod'
   const ref = (params: Partial<Filter>) => boardUrl({ ...f, page: 1, ...params })
   const newPost = (category?: Topic, title?: string) => {
     warn('')
@@ -209,16 +218,28 @@ export default function Board({ initial, filter: f }: { initial: BoardData | nul
   return (
     <div className={c.page}>
       {!f.id && !authoring && (
-        <section className={s.banner}>
+        <section className={finder ? c.banner : s.banner}>
           <div>
             <span>
               <MessagesSquare size={16} /> COMMUNITY
             </span>
-            <h1>{en ? 'Community forum' : '자유게시판'}</h1>
+            <h1>
+              {finder
+                ? en
+                  ? 'Find gaming friends on Steam'
+                  : '스팀 게임 친구 찾기'
+                : en
+                  ? 'Community forum'
+                  : '자유게시판'}
+            </h1>
             <p>
-              {en
-                ? 'Swap tips, share a good run or vote on your next game.'
-                : '게임 이야기부터 다음에 함께할 게임 투표까지, 자유롭게 나눠요.'}
+              {finder
+                ? en
+                  ? 'Find someone who plays when you do. Plan a first session in the comments.'
+                  : '나와 게임하는 시간이 맞는 사람을 찾고 댓글로 첫 약속을 잡아 보세요.'
+                : en
+                  ? 'Swap tips, share a good run or vote on your next game.'
+                  : '게임 이야기부터 다음에 함께할 게임 투표까지, 자유롭게 나눠요.'}
             </p>
           </div>
         </section>
@@ -226,7 +247,18 @@ export default function Board({ initial, filter: f }: { initial: BoardData | nul
       <div className={s.grid} data-flat={!!f.id || authoring}>
         <div className={s.column}>
           <nav className={c.tabs} aria-label={en ? 'Community navigation' : '커뮤니티 메뉴'}>
-            <Link href={board} prefetch={false} aria-current="page">
+            <Link
+              href={friends + (f.game ? '?game=' + f.game : '')}
+              prefetch={false}
+              aria-current={finder || post?.schedule ? 'page' : undefined}
+            >
+              {en ? 'Friends' : '친구 찾기'}
+            </Link>
+            <Link
+              href={board}
+              prefetch={false}
+              aria-current={!finder && !post?.schedule ? 'page' : undefined}
+            >
               <MessagesSquare />
               {en ? 'Forum' : '자유게시판'}
             </Link>
@@ -306,14 +338,24 @@ export default function Board({ initial, filter: f }: { initial: BoardData | nul
                   >
                     {en ? 'Latest' : '최신글'}
                   </Link>
-                  <Link
-                    prefetch={false}
-                    href={ref({ sort: 'hot' })}
-                    aria-current={f.sort === 'hot' ? 'page' : undefined}
-                  >
-                    <Flame size={17} />
-                    {en ? 'Popular' : '인기글'}
-                  </Link>
+                  {finder ? (
+                    <Link
+                      prefetch={false}
+                      href={ref({ sort: 'matches' })}
+                      aria-current={f.sort === 'matches' ? 'page' : undefined}
+                    >
+                      {en ? 'Matches' : '맞는 친구'}
+                    </Link>
+                  ) : (
+                    <Link
+                      prefetch={false}
+                      href={ref({ sort: 'hot' })}
+                      aria-current={f.sort === 'hot' ? 'page' : undefined}
+                    >
+                      <Flame size={17} />
+                      {en ? 'Popular' : '인기글'}
+                    </Link>
+                  )}
                   <Link
                     prefetch={false}
                     href={ref({ sort: 'mine' })}
@@ -321,7 +363,7 @@ export default function Board({ initial, filter: f }: { initial: BoardData | nul
                   >
                     {en ? 'My posts' : '내 글'}
                   </Link>
-                  {data?.admin && (
+                  {data?.admin && !finder && (
                     <Link
                       prefetch={false}
                       href={board + '?sort=mod'}
@@ -334,52 +376,56 @@ export default function Board({ initial, filter: f }: { initial: BoardData | nul
                 </div>
                 <button className={c.primary} onClick={() => newPost()}>
                   <PenLine size={17} />
-                  {en ? 'New post' : '글쓰기'}
+                  {finder ? (en ? 'Post hours' : '친구 모집') : en ? 'New post' : '글쓰기'}
                 </button>
               </div>
               {f.sort !== 'mod' && (
                 <>
-                  <div className={s.filterRow}>
-                    <div className={s.categories}>
-                      <Link
-                        prefetch={false}
-                        href={ref({ category: undefined })}
-                        aria-current={!f.category ? 'page' : undefined}
-                      >
-                        {en ? 'All' : '전체'}
-                      </Link>
-                      {categories.map((k) => (
+                  {finder ? (
+                    <Finder filter={f} checked={!!owned} compare={(games) => compare({ uid: user, games })} />
+                  ) : (
+                    <div className={s.filterRow}>
+                      <div className={s.categories}>
                         <Link
                           prefetch={false}
-                          key={k}
-                          href={ref({ category: k })}
-                          aria-current={f.category === k ? 'page' : undefined}
+                          href={ref({ category: undefined })}
+                          aria-current={!f.category ? 'page' : undefined}
                         >
-                          {label(k, en)}
+                          {en ? 'All' : '전체'}
                         </Link>
-                      ))}
+                        {categories.map((k) => (
+                          <Link
+                            prefetch={false}
+                            key={k}
+                            href={ref({ category: k })}
+                            aria-current={f.category === k ? 'page' : undefined}
+                          >
+                            {label(k, en)}
+                          </Link>
+                        ))}
+                      </div>
+                      <form
+                        className={s.search}
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          const q = String(new FormData(e.currentTarget).get('q') || '').trim()
+                          router.push(localPath(ref({ q }), en))
+                        }}
+                      >
+                        <input
+                          type="search"
+                          name="q"
+                          aria-label={en ? 'Search posts' : '게시글 검색'}
+                          maxLength={60}
+                          defaultValue={f.q}
+                          placeholder={en ? 'Posts or games' : '제목, 내용, 게임 검색'}
+                        />
+                        <button aria-label={en ? 'Search' : '검색'}>
+                          <Search size={17} />
+                        </button>
+                      </form>
                     </div>
-                    <form
-                      className={s.search}
-                      onSubmit={(e) => {
-                        e.preventDefault()
-                        const q = String(new FormData(e.currentTarget).get('q') || '').trim()
-                        router.push(localPath(ref({ q }), en))
-                      }}
-                    >
-                      <input
-                        type="search"
-                        name="q"
-                        aria-label={en ? 'Search posts' : '게시글 검색'}
-                        maxLength={60}
-                        defaultValue={f.q}
-                        placeholder={en ? 'Posts or games' : '제목, 내용, 게임 검색'}
-                      />
-                      <button aria-label={en ? 'Search' : '검색'}>
-                        <Search size={17} />
-                      </button>
-                    </form>
-                  </div>
+                  )}
                   {(f.game || f.q || f.sort === 'hot') && (
                     <div className={s.inline}>
                       {f.game && (
@@ -474,6 +520,7 @@ export default function Board({ initial, filter: f }: { initial: BoardData | nul
                           {item.image && <ImageIcon size={15} />}
                           {item.poll && <BarChart3 size={16} />}
                         </div>
+                        <Details post={item} owned={owned} />
                         <div className={s.meta}>
                           <Author entry={item} />
                           <DateLabel date={item.created} />
@@ -502,7 +549,29 @@ export default function Board({ initial, filter: f }: { initial: BoardData | nul
                       </div>
                     </Link>
                   ))}
-                  {!data.items.length && (
+                  {!data.items.length && finder && (
+                    <div className={s.empty}>
+                      <h2>
+                        {f.sort === 'matches'
+                          ? en
+                            ? 'No matches yet'
+                            : '아직 시간이 맞는 친구가 없어요'
+                          : en
+                            ? 'No listings here yet'
+                            : '아직 모집글이 없어요'}
+                      </h2>
+                      <p>
+                        {en
+                          ? 'Share your games and hours. Look for the match notice here or in the party lounge.'
+                          : '게임과 가능한 시간을 등록하면 조건이 맞는 새 친구를 이곳과 파티 라운지에서 알려 드려요.'}
+                      </p>
+                      <button className={c.primary} onClick={() => newPost('friend')}>
+                        <PenLine size={16} />
+                        {en ? 'Post my schedule' : '내 시간으로 친구 모집하기'}
+                      </button>
+                    </div>
+                  )}
+                  {!data.items.length && !finder && (
                     <div className={s.empty}>
                       <div className={s.bubble}>
                         <MessagesSquare size={29} />
@@ -568,17 +637,41 @@ export default function Board({ initial, filter: f }: { initial: BoardData | nul
           )}
         </div>
         <aside className={s.rail}>
+          {finder && !authoring && (
+            <Weekend
+              start={(id, name, title) => {
+                write({
+                  category: 'friend',
+                  title,
+                  game: { id, title: name },
+                  body: en
+                    ? 'Beginners welcome. Let’s play for an hour and decide together whether to meet next week. Leave your preferred time below.'
+                    : '초보자도 환영해요. 한 시간 정도 같이 해 보고 다음 주에도 만날지 정해요. 가능한 시간을 댓글로 알려 주세요.',
+                })
+                window.scrollTo({ top: 0 })
+              }}
+            />
+          )}
           <section>
             <h2>
-              <Gamepad2 size={20} /> {en ? 'Game discussions' : '게임별 이야기'}
+              <Gamepad2 size={20} />{' '}
+              {finder
+                ? en
+                  ? 'Browse by game'
+                  : '게임별 친구 찾기'
+                : en
+                  ? 'Game discussions'
+                  : '게임별 이야기'}
             </h2>
             <GamePicker
               placeholder={en ? 'Find a Steam game' : 'Steam 게임으로 찾기'}
               games={featured}
-              select={(g) => router.push(localPath(boardUrl({ game: g.id }), en))}
+              select={(g) =>
+                router.push(localPath(boardUrl({ category: finder ? 'friend' : undefined, game: g.id }), en))
+              }
             />
             {featured.map((g) => (
-              <Link key={g.id} href={board + '?game=' + g.id} prefetch={false}>
+              <Link key={g.id} href={(finder ? friends : board) + '?game=' + g.id} prefetch={false}>
                 <Cover game={g} />
                 <span>{g.title}</span>
                 <ChevronRight size={16} />

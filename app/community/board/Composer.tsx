@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { BarChart3, ImagePlus, Gamepad2, X, Send, ArrowLeft, Check } from 'lucide-react'
 import { useEnglish } from '@/app/components/Locale'
+import { friday } from '@/lib/friends'
+import { Preferences } from './Friends'
 import { topics, type Topic, type Post } from '@/lib/board'
 import { type Game } from '@/lib/community'
 import { Cover, GamePicker } from '../GamePicker'
@@ -13,7 +15,7 @@ export const login = () => window.dispatchEvent(new Event('guildeline:open-login
 export type Commands = { act: Perform; busy: boolean; logged: boolean }
 export const label = (topic: Topic, en: boolean) => topics[topic][en ? 1 : 0]
 export const categories = Object.keys(topics) as Topic[]
-export type Draft = { post?: Post; category?: Topic; title?: string; game?: Game }
+export type Draft = { post?: Post; category?: Topic; title?: string; game?: Game; body?: string }
 function Attach({
   games,
   set,
@@ -95,7 +97,9 @@ export function Composer({
   const en = useEnglish()
   const [category, topic] = useState<Topic>(post?.category || draft.category || 'chat')
   const [title, setTitle] = useState(post?.title || draft.title || '')
-  const [body, setBody] = useState(post?.body || '')
+  const [body, setBody] = useState(post?.body || draft.body || '')
+  const [schedule, plan] = useState(post?.schedule || friday)
+  const finder = category === 'friend'
   const [games, set] = useState<Game[]>(post?.games || (draft.game ? [draft.game] : []))
   const [poll, toggle] = useState(!!post?.poll)
   const [image, pick] = useState<Blob>()
@@ -114,7 +118,11 @@ export function Composer({
     return () => URL.revokeObjectURL(url)
   }, [image])
   const photo = preview || (!removed && post?.image ? '/api/board/image?id=' + post.id : '')
-  const valid = !!title.trim() && !!body.trim() && (!poll || games.length >= 2)
+  const valid =
+    !!title.trim() &&
+    !!body.trim() &&
+    (!poll || games.length >= 2) &&
+    (!finder || (games.length > 0 && schedule.days.length > 0))
   const cancel = () => {
     if (
       !(title || body || image || games.length) ||
@@ -141,6 +149,7 @@ export function Composer({
               body,
               games: games.map((g) => g.id),
               poll,
+              schedule: finder ? schedule : undefined,
               removeImage: removed,
             },
             image,
@@ -158,7 +167,11 @@ export function Composer({
         <select
           aria-label={en ? 'Topic' : '말머리'}
           value={category}
-          onChange={(e) => topic(e.target.value as Topic)}
+          disabled={!!post?.poll}
+          onChange={(e) => {
+            topic(e.target.value as Topic)
+            if (e.target.value === 'friend') toggle(false)
+          }}
         >
           {categories.map((k) => (
             <option key={k} value={k}>
@@ -175,12 +188,21 @@ export function Composer({
           maxLength={100}
         />
       </div>
+      {finder && <Preferences value={schedule} set={plan} edit={!!post} />}
       <textarea
-        rows={8}
+        rows={finder ? 4 : 8}
         aria-label={en ? 'Post' : '본문'}
         required
         maxLength={5000}
-        placeholder={en ? 'What would you like to talk about?' : '나누고 싶은 게임 이야기를 들려주세요.'}
+        placeholder={
+          finder
+            ? en
+              ? 'What would you like to play together?'
+              : '함께하고 싶은 플레이 방식과 첫 모임 계획을 적어 보세요.'
+            : en
+              ? 'What would you like to talk about?'
+              : '나누고 싶은 게임 이야기를 들려주세요.'
+        }
         value={body}
         onChange={(e) => setBody(e.target.value)}
       />
@@ -220,7 +242,7 @@ export function Composer({
             <ImagePlus size={17} />
             {processing ? '…' : en ? 'Image' : '사진 첨부'}
           </button>
-          {!post && (
+          {!post && !finder && (
             <button className={s.outline} type="button" aria-pressed={poll} onClick={() => toggle(!poll)}>
               {poll ? <Check size={17} /> : <BarChart3 size={17} />}
               {en ? 'Game poll' : '게임 투표'}
@@ -250,7 +272,18 @@ export function Composer({
       <div className={s.field}>
         <b>
           <Gamepad2 size={18} />{' '}
-          {poll ? (en ? 'Poll choices' : '투표 후보') : en ? 'Attach games' : '게임 첨부'} · {games.length}/5
+          {finder
+            ? en
+              ? 'Games to play · required'
+              : '함께할 게임 · 필수'
+            : poll
+              ? en
+                ? 'Poll choices'
+                : '투표 후보'
+              : en
+                ? 'Attach games'
+                : '게임 첨부'}{' '}
+          · {games.length}/5
         </b>
         {poll && (
           <p>

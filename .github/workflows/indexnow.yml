@@ -1,0 +1,32 @@
+name: Notify search engines of live changes
+on:
+  schedule:
+    # Four snapshots daily. The Steam import runs independently.
+    - cron: '43 2,8,14,20 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: guildeline-indexnow
+  cancel-in-progress: false
+jobs:
+  notify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      INDEXNOW_STATE: .indexnow-state.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/cache@v4
+        with:
+          path: .indexnow-state.json
+          key: guildeline-public-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: guildeline-public-v1-
+      - run: node scripts/indexnow-test.mjs
+      - run: node scripts/indexnow.mjs --submit

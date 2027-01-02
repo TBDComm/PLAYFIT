@@ -14,6 +14,7 @@ export default function DiscoverLinks({ article, omit }: { article?: string; omi
     <section className={s.section}>
       <h2>{en ? 'Steam games to play with friends' : '친구와 할 스팀 게임 찾기'}</h2>
       <div className={s.topics}>
+        <Link prefetch={false} href="/community/friends">{en?'Find gaming friends':'스팀 게임 친구 찾기'} →</Link>
         <Link href="/games">{en ? 'Browse multiplayer games' : '멀티게임 목록 보기'} →</Link>
         {options.map((c) => (
           <Link key={c.slug} href={'/recommend/' + c.slug}>

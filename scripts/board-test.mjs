@@ -12,6 +12,8 @@ try {
   await db.exec(sql('20261229091707_squad_picks_and_party_poll.sql'))
   await db.exec(sql('20270101173851_community_board.sql'))
 
+  await db.exec(sql('20270102085340_friend_finder.sql'))
+  await db.exec(fs.readFileSync('scripts/friend-test.sql', 'utf8'))
   await db.exec(fs.readFileSync('scripts/board-test.sql', 'utf8'))
   console.log('PASS local board including RLS, threads, search, polls, blocking and moderation')
   await db.close()

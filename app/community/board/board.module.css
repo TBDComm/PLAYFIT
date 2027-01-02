@@ -104,8 +104,9 @@
 .games > div > div {
   flex-wrap: wrap;
 }
+.sort,.between{flex-wrap:wrap}
 .sort {
-  gap: 21px;
+  gap: 16px;
 }
 .sort a,
 .back {

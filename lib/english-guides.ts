@@ -115,6 +115,24 @@ export const guides: Record<string, [string, string, string, string]> = {
     'Would you rather describe hidden clues or tackle the same obstacle together? Compare online puzzles and longer adventures for two.',
     'Take turns guiding each other in Portal 2. Pick It Takes Two for a regular night together and check Friend’s Pass terms before buying.',
   ],
+  'no-mic': [
+    'No mic',
+    'Steam co-op games to play without voice chat',
+    'Look for a way to point at a shared target or split a project into jobs that do not require constant coordination.',
+    'For two, ping the surface for the next portal in Portal 2. For four, mark a mineral vein with the laser pointer in Deep Rock Galactic. If people need breaks, build a Terraria base and regroup in text chat before summoning a boss.',
+  ],
+  'one-hour': [
+    'One hour',
+    'Multiplayer games for a one-hour night with friends',
+    'Pick an end point before inviting anyone. These plans assume everyone has installed the game and describe a session, not a full playthrough.',
+    'Reserve ten minutes for setup and ten to wind down. If someone might leave early, play three Brawlhalla matches or one PICO PARK area. For a pair staying the whole hour, aim for one Portal 2 course and save the tricky room for next time.',
+  ],
+  'six-player-survival': [
+    '5–6 survival',
+    'Online survival games for five or six friends',
+    'Check both player slots and group limits. A server with room for six may still restrict the size of a team.',
+    'In Valheim, split into pairs for building, food and exploration. In Project Zomboid, agree on one version, mod list and starting town. In Rust, skip small-team servers and check the posted group rules first.',
+  ],
   survival: [
     'Online survival',
     'What to play after Project Zomboid or Rust',

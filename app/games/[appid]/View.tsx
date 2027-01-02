@@ -5,7 +5,7 @@ import { cache } from 'react'
 import type { Metadata } from 'next'
 import Link from '@/app/components/Locale'
 import Image from 'next/image'
-import { isAppId } from '@/lib/community'
+import { isAppId, type Feed } from '@/lib/community'
 import { supabase, serviceSupabase } from '@/lib/supabase'
 import { guideData, displayTitle, genreNames, genreSlug, voteLink } from '@/lib/discovery'
 import { cachedGame, compareGames, topTags, type GameRow } from '@/lib/search-catalog'
@@ -140,7 +140,14 @@ export function localized(en: boolean) {
         robots: { index: false },
         alternates: { canonical: null },
       }
-    const title = data.titleText + ' | Guildeline',
+    const title =
+        data.titleText +
+        (data.play.length && !data.editorial && data.titleText.length < 32
+          ? en
+            ? ' · Find teammates'
+            : ' · 게임 친구 찾기'
+          : '') +
+        ' | Guildeline',
       description = data.description,
       url = '/games/' + appid
     return {
@@ -157,7 +164,7 @@ export function localized(en: boolean) {
     const { data } = await serviceSupabase
       .rpc('community_feed', { p_uid: null, p_game: Number(id), p_room: null, p_mine: false })
       .abortSignal(AbortSignal.timeout(2000))
-    return data?.stats as { average: number | null; count: number } | undefined
+    return data as Feed | null
   }
 
   async function Page({ params }: Props) {
@@ -166,7 +173,10 @@ export function localized(en: boolean) {
     if (!data) notFound()
     const { game, note, guides, similar, title, titleText, tags, play, byTags, editorial } = data
     const otherGames = similar.slice(editorial?.picks.length ?? 0)
-    const stats = await readRatings(appid)
+    const feed = await readRatings(appid)
+    const stats = feed?.stats
+    const open = feed?.rooms?.filter((r) => r.members < r.capacity).slice(0, 3)
+    const name = en ? title : title.split(' (')[0]
     const room = '/community?game=' + appid
     const store = 'https://store.steampowered.com/app/' + appid + '/'
     const genres = [
@@ -283,12 +293,40 @@ export function localized(en: boolean) {
         <div className={styles.inner}>
           <section className={styles.section}>
             <h2 className={styles.sectionTitle}>
-              {note?.plan ?? (en ? 'Find teammates' : '함께할 사람 찾기')}
+              {en ? 'Find friends to play ' + name : name + ' 같이 할 사람 찾기'}
             </h2>
-            {note && <p className={styles.advice}>{note.note}</p>}
+            {note && (
+              <p className={styles.advice}>
+                <strong>{note.plan}</strong> · {note.note}
+              </p>
+            )}
+            {guides.length > 0 && (
+              <p className={styles.advice}>
+                {en ? 'Group ideas' : '이 게임이 어울리는 모임'} · {guides.map((g) => g.label).join(' / ')}
+              </p>
+            )}
+            {!!open?.length && (
+              <div className={styles.actions}>
+                {open.map((r) => (
+                  <Link key={r.id} prefetch={false} href={'/community?room=' + r.id}>
+                    {r.title} · {r.members}/{r.capacity} · {optionLabel(r.mic, en)} →
+                  </Link>
+                ))}
+              </div>
+            )}
+            {feed?.reviews?.slice(0, 2).map((r, i) => (
+              <blockquote key={i} className={styles.advice}>
+                ★ {r.rating} · {optionLabel(r.team, en)}　{r.body}
+              </blockquote>
+            ))}
             <div className={styles.actions}>
+              <Link prefetch={false} href={'/community/friends?game=' + appid}>
+                {en ? 'Find gaming friends' : '게임 친구 찾기'}
+              </Link>
               <Link href={room}>{en ? 'Find or host a party' : '파티 찾기 · 방 만들기'}</Link>
-              <Link prefetch={false} href={'/community/board?game='+appid}>{en ? 'Discussions' : '게임 이야기'}</Link>
+              <Link prefetch={false} href={'/community/board?game=' + appid}>
+                {en ? 'Discussions' : '게임 이야기'}
+              </Link>
               <Link href={room + '&tab=reviews'}>
                 {stats?.count && stats.average
                   ? '★ ' + stats.average.toFixed(1) + ' / 5 · ' + stats.count + (en ? ' players' : '명')

@@ -33,7 +33,7 @@
 .kicker { color:var(--accent); gap:9px; font:700 .86rem var(--font-space-grotesk),sans-serif; letter-spacing:.09em; }
 .hero h1 { margin:14px 0 10px; font-size:clamp(2rem,3.45vw,3.45rem); line-height:1.18; letter-spacing:-.05em; font-weight:800; }
 .hero p { font-size:clamp(.96rem,1.26vw,1.13rem);color:#e2e5ed; max-width:56%; }
-.actions { gap:12px; margin-top:29px; }
+.actions { flex-wrap:wrap;gap:12px; margin-top:29px; }
 .actions a { justify-content:center; padding:0 22px; min-height:48px; border:1px solid #526078; background:#19253ae6; border-radius:10px; gap:8px; font-weight:700; }
 .actions a:first-child, .filters button[aria-pressed=true] { background:var(--accent);color:#121506;border-color:var(--accent); }
 .actions a:hover,.pager button:hover, .filters button:hover { filter:brightness(1.15); border-color:var(--accent); }
@@ -142,6 +142,7 @@
 
 @media(max-width:640px){
 .actions{gap:6px}
+.actions a{flex-basis:44%!important}
 .actions a{font-size:clamp(.74rem,3.35vw,.9rem);gap:3px}
 .actions a svg{width:16px}
 .actions a{white-space:nowrap;padding:0 2px;min-height:44px}

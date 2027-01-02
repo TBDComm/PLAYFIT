@@ -49,7 +49,7 @@ export function cachePlan(request) {
   }
   if (u.search) return null
   // Only the unfiltered, anonymous index. Do not retain stale moderation results.
-  if (path === '/community/board' || path === '/en/community/board')
+  if (/^\/(?:en\/)?community(?:\/(?:board|friends))?$/.test(path))
     return { path, kind: 'document', fresh: 10, retain: 10 }
   const match = path.match(directory)
   if (match && match[1] !== '1')

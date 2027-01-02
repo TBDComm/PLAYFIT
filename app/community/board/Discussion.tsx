@@ -20,6 +20,7 @@ import { board, boardUrl, type Entry, type BoardData, type Filter, type Post } f
 import { type Game } from '@/lib/community'
 import { Cover } from '../GamePicker'
 import Ballot from '@/app/tonight/poll/[id]/Ballot'
+import { Details } from './Friends'
 import { label, ReplyForm, type Commands } from './Composer'
 import s from './board.module.css'
 
@@ -255,7 +256,7 @@ export function Discussion({
   const comments = data.replies || []
   return (
     <>
-      <Link href={board} prefetch={false} className={s.back}>
+      <Link href={post.schedule ? '/community/friends' : board} prefetch={false} className={s.back}>
         <ArrowLeft size={17} />
         {en ? 'All discussions' : '목록으로'}
       </Link>
@@ -276,6 +277,7 @@ export function Discussion({
           </div>
           <Menu entry={post} commands={commands} admin={data.admin} edit={edit} />
         </div>
+        <Details post={post} />
         <p className={s.body}>{post.body}</p>
         {post.image && (
           // eslint-disable-next-line @next/next/no-img-element

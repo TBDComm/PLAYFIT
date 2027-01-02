@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { serviceSupabase as db } from '@/lib/supabase'
 import { isAppId, isRoom } from '@/lib/community'
 import { gameName } from '@/lib/game-name'
+import { scheduleOf } from '@/lib/friends'
 import { boardFilter, isTopic } from '@/lib/board'
 import { boardFeed, bucket } from '@/lib/board-server'
 
@@ -26,7 +27,10 @@ export async function GET(req: NextRequest) {
   if (params.has('id') && !f.id) return bad()
   try {
     const uid = await viewer(req)
-    if (!uid && (req.headers.has('authorization') || f.sort === 'mod' || f.sort === 'mine'))
+    if (
+      !uid &&
+      (req.headers.has('authorization') || f.sort === 'mod' || f.sort === 'mine' || f.sort === 'matches')
+    )
       return bad('login', 401)
     const data = await boardFeed(f, uid)
     return data ? json(data) : f.sort === 'mod' ? bad('forbidden', 403) : down()
@@ -122,6 +126,11 @@ export async function POST(req: NextRequest) {
         (body.poll && ids.length < 2)
       )
         return bad()
+      if (!reply && body.category === 'friend') {
+        const schedule = scheduleOf(input.schedule)
+        if (!schedule || !ids.length || body.poll || (action === 'post' && schedule.closed)) return bad()
+        body.schedule = schedule
+      }
       // Only accept AppIDs from clients. Resolve display names on the server.
       const games = await Promise.all(ids.map(async (id) => ({ id, title: await gameName(String(id)) })))
       if (games.some((g) => !g.title)) return bad('game')

@@ -8,7 +8,9 @@ const url = 'https://guildeline.com'
 const request = (path, init) => new Request(url + path, init)
 for (const path of [
   '/settings',
-  '/community',
+  '/community?room=123',
+  '/community?tab=mine',
+  '/community/friends?sort=matches',
   '/api/community',
   '/api/board',
   '/api/board/image?id=example',
@@ -49,7 +51,11 @@ assert.equal(
   '/api/catalog?mode=multi&page=1&lang=en',
 )
 
-assert.equal(cachePlan(request('/community/board')).retain, 10)
+for (const path of ['/community', '/community/board', '/en/community/friends']) {
+  assert.equal(cachePlan(request(path)).retain, 10)
+  assert.equal(cachePlan(request(path, { headers: { cookie: 'sb-auth-token=x' } })), null)
+  assert.equal(cachePlan(request(path, { headers: { authorization: 'Bearer x' } })), null)
+}
 assert.equal(cachePlan(request('/en/community/board', { headers: { cookie: 'sb-auth-token=x' } })), null)
 let now = 1000000,
   fills = 0,

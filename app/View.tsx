@@ -64,6 +64,10 @@ export function localized(en: boolean) {
                   <UsersRound size={20} />
                   {en ? 'Compare libraries' : '공통 게임 찾기'}
                 </Link>
+                <Link prefetch={false} href="/community/friends">
+                  <UsersRound size={19} />
+                  {en ? 'Find friends' : '게임 친구 찾기'}
+                </Link>
                 <Link href="/community">
                   <MessagesSquare size={19} />
                   {en ? 'Find a party' : '파티 찾기'}
